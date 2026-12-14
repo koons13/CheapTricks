@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fontsense</title>
+<meta name="claude:search" content="Fontsense, a typography quiz: a pangram appears on grid paper in a mystery typeface and you pick its name from four options. Wrong answers overlay your pick on the answer and compare letters side by side. Ten rounds, 100 points each, with easy, mixed and expert difficulty and a round-by-round results page. Black and white Swiss style with red for misses; a font guessing or font identification game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap">
+<link id="quizfonts" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:#fff;color:#141414}
+body{font-family:'Inter Tight',system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid #141414;outline-offset:3px}
+.skip{min-height:44px;padding:0 4px;border:none;background:transparent;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:4px;color:#141414}
+.skip:hover{color:#5f5f5f}
+.go{display:inline-flex;align-items:center;justify-content:center;gap:12px;border:none;background:#141414;color:#fff;font-weight:700}
+.go:hover{background:#333}
+
+main{box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;gap:32px;padding:48px 64px;color:#141414;background:#fff}
+main.end{gap:40px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;min-height:44px;padding-bottom:12px;border-bottom:2px solid #141414}
+.logo{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.hr{display:flex;flex-wrap:wrap;align-items:center;gap:12px 36px;font-size:16px}
+.prog{display:flex;align-items:center;gap:12px}
+.bars{display:grid;grid-template-columns:repeat(10,12px);gap:3px}
+.bars i{height:4px;background:#e3e3e3}
+.screen{display:none}
+.screen.on{display:flex}
+
+/* 1 start */
+#start{flex:1;flex-direction:column;align-items:center;justify-content:center;gap:24px;text-align:center}
+.hero{display:flex;flex-direction:column;align-items:center;gap:28px}
+#start h1{margin:0;font-size:128px;font-weight:700;line-height:.95;letter-spacing:-.045em}
+#start h1 br{display:none}
+.lv{margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:16px}
+.lv span{margin-right:8px;color:#5f5f5f}
+.lv button{min-height:44px;padding:0 10px;border:none;background:transparent;font-size:16px;font-weight:500;color:#5f5f5f;text-decoration-thickness:2px;text-underline-offset:6px}
+.lv button:hover{color:#141414}
+.lv button[aria-pressed=true]{color:#141414;font-weight:700;text-decoration-line:underline}
+#begin{min-height:60px;padding:0 36px;font-size:18px}
+
+/* 2-3 round */
+#round{flex:1;flex-direction:column;gap:32px}
+.spec{position:relative;flex:0 0 auto;height:480px;padding:0 40px;border-top:1px solid #d4d4d4;border-bottom:1px solid #d4d4d4;overflow:hidden;cursor:text;background:linear-gradient(#e2e2e2 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,#e2e2e2 1px,transparent 1px) 0 0/40px 40px,linear-gradient(#f2f2f2 1px,transparent 1px) 0 0/8px 8px,linear-gradient(90deg,#f2f2f2 1px,transparent 1px) 0 0/8px 8px #fff}
+.hint{position:absolute;top:8px;left:40px;right:40px;z-index:2;display:flex;justify-content:flex-end;align-items:center;pointer-events:none}
+.hint>div{display:flex;align-items:center;gap:12px;padding:2px 6px;background:#fff;pointer-events:auto}
+.hint .t{font-size:14px;color:#5f5f5f}
+.hint .skip{font-size:14px}
+.spec h2{margin:0;font-weight:400}
+.ln{position:relative;display:block}
+.ln input{display:block;width:100%;margin:0;padding:0;border:none;border-radius:0;outline:none;background:transparent;color:#141414;caret-color:#141414;font-size:inherit;font-family:inherit;cursor:text}
+.ln input:hover{background:rgba(20,20,20,.03)}.ln input:focus{background:rgba(20,20,20,.05)}
+.ov{position:absolute;left:0;white-space:pre;color:rgba(20,20,20,.24);pointer-events:none}
+.cx,.cy{position:absolute;pointer-events:none;display:none}
+.cx{left:0;right:0;border-top:1px solid #9a9a9a}.cy{top:0;bottom:0;border-left:1px solid #9a9a9a}
+.spec.hov:not(.typing) .cx,.spec.hov:not(.typing) .cy{display:block}
+.state{position:absolute;inset:0;z-index:3;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;background:rgba(255,255,255,.9);font-size:16px;font-weight:600;color:#5f5f5f;text-align:center}
+.state button{min-height:44px;padding:0 20px;border:2px solid #141414;background:#fff;color:#141414;font-weight:700}
+.state button:hover{background:#f0f0f0}
+.spec.loading .wait,.spec.failed .fail{display:flex}
+.spec.loading h2,.spec.failed h2{visibility:hidden}
+
+.mid{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:16px}
+.q{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.q p{margin:0;font-size:18px;font-weight:600}
+.cmp{display:flex;flex-direction:column;gap:12px}
+.cmp.far{gap:10px}
+.key{display:flex;flex-wrap:wrap;gap:8px 28px;font-size:14px}
+.key span{display:flex;align-items:center;gap:8px}
+.sw{width:10px;height:10px;background:#141414}
+.sw.p{box-sizing:border-box;border:1px solid #8a8a8a;background:rgba(20,20,20,.24)}
+.key .m{display:none}
+.glyphs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-top:1px solid #d4d4d4;scrollbar-width:thin;scrollbar-color:#8a8a8a transparent}
+.glyphs>div{flex:0 0 200px;display:flex;flex-direction:column;gap:4px;padding:10px 16px 10px 0;scroll-snap-align:start}
+.glyphs b{display:flex;align-items:baseline;gap:20px;height:70px;font-weight:400}
+.glyphs b span{font-size:64px;line-height:1;color:#141414}
+.glyphs b span+span{color:#8a8a8a}
+.glyphs small{font-size:13px;color:#5f5f5f}
+.farnote{margin:0;font-size:15px;line-height:1.5;color:#3d3d3d}
+.win{display:flex;align-items:center;gap:28px}
+.win>span{font-size:72px;font-weight:700;letter-spacing:-.04em;line-height:1}
+.win div{display:flex;flex-direction:column;gap:4px;font-size:16px}
+.win strong{font-size:20px}.win div span{color:#3d3d3d}
+.done{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px}
+.done p{margin:0;font-size:17px;line-height:1.5;color:#3d3d3d}
+.done p.bad{color:#c8102e}
+#next{min-height:48px;padding:0 28px;border:2px solid #141414;background:#141414;color:#fff;font-size:16px;font-weight:700}
+#next:hover{background:#333}
+
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));border:2px solid #141414}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:0 20px;text-align:left;border:none;border-right:1px solid #141414;background:#fff;color:#141414}
+.opt:last-child{border-right:none}
+.opt:not(:disabled):hover{background:#f0f0f0}
+.opt b{font-size:20px;font-weight:700}.opt small{font-size:13px;font-weight:600}
+.opt.ans{background:#141414;color:#fff}.opt.pick{background:#c8102e;color:#fff}.opt.dim{color:#767676}
+
+/* 4 results */
+#end{flex:1;flex-wrap:wrap;gap:64px;align-items:flex-start}
+.sum{flex:1 1 420px;display:flex;flex-direction:column;gap:32px}
+.sc0{display:flex;flex-direction:column;gap:8px}
+.lbl{font-size:14px;font-weight:600;color:#5f5f5f}
+.final{margin:0;font-size:160px;font-weight:700;line-height:.9;letter-spacing:-.05em}
+.msg{margin:8px 0 0;font-size:22px;font-weight:600}
+dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid #141414;border-bottom:1px solid #141414}
+dl div{display:flex;flex-direction:column;gap:4px;padding:16px 0}
+dl div+div{padding:16px 0 16px 20px;border-left:1px solid #d4d4d4}
+dt{font-size:14px;color:#5f5f5f}dd{margin:0;font-size:32px;font-weight:700}
+.tip{margin:0;font-size:16px;line-height:1.5;color:#3d3d3d}
+.acts{display:flex;flex-wrap:wrap;gap:16px}
+#again{min-height:56px;padding:0 32px;font-size:17px}
+.rows{flex:1.3 1 560px;display:flex;flex-direction:column}
+.rh{display:flex;justify-content:space-between;padding-bottom:10px;border-bottom:2px solid #141414;font-size:14px;font-weight:600;color:#5f5f5f}
+.row{display:flex;align-items:center;gap:20px;min-height:60px;padding:0 8px;border-bottom:1px solid #d4d4d4}
+.row:hover{background:#f6f6f6}
+.row .n{width:28px;font-size:14px;font-weight:600;color:#5f5f5f}
+.row .nm{flex:1;display:flex;align-items:center;gap:20px}
+.row .nm span{flex:1;font-size:26px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .nm small{font-size:14px;color:#5f5f5f;white-space:nowrap}
+.row .r{width:72px;text-align:right;font-size:13px;font-weight:700}
+
+/* mobile (390 frames) */
+@media(max-width:700px){
+  main{gap:14px;padding:20px 16px 24px}
+  main.start{gap:16px}main.end{gap:24px}
+  header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:8px;min-height:0;padding-bottom:10px}
+  main.start header{display:flex;align-items:center;min-height:44px;padding-bottom:8px}
+  .logo{font-size:20px}
+  .hr{display:contents;font-size:13px}
+  .hr .sc{grid-column:2;grid-row:1;font-size:14px}
+  .hr .best{font-size:14px}
+  .prog{grid-column:1/-1;gap:10px}
+  .bars{flex:1;grid-template-columns:repeat(10,minmax(0,1fr))}
+  .best .d{display:none}
+
+  #start{align-items:stretch;justify-content:stretch;gap:16px}
+  .hero{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:28px}
+  #start h1{font-size:64px}
+  #start h1 br{display:inline}
+  .lv{margin-top:0;flex-wrap:nowrap;gap:2px}
+  .lv span{display:none}
+  .lv button{padding:0 12px}
+  #begin{width:100%;min-height:56px;padding:0;gap:10px;font-size:17px}
+  #begin svg{width:18px;height:18px}
+
+  #round{gap:14px}
+  .spec{height:320px;padding:0 16px}
+  .hint{top:6px;left:16px;right:16px}
+  .hint>div{gap:6px;padding:2px 4px}
+  .hint svg{display:none}
+  .hint .t{font-size:12px}
+  .hint .skip{min-height:32px;padding:0 2px;font-size:12px;text-underline-offset:3px}
+  .spec.edited .hint .t{display:none}
+  .mid{gap:12px;min-height:0}
+  .q{gap:12px}.q p{font-size:17px}
+  .q .skip{padding:0 2px}
+  .cmp,.cmp.far{gap:10px}
+  .key{gap:4px 16px;font-size:13px}.key span{gap:6px}
+  .key .d{display:none}.key .m{display:inline}
+  .glyphs{margin-right:-16px;padding-right:16px;scrollbar-width:none}
+  .glyphs::-webkit-scrollbar{display:none}
+  .glyphs>div{flex:0 0 84px;gap:2px;padding:6px 4px 4px 0}
+  .glyphs b{gap:6px;height:44px}.glyphs b span{font-size:38px}
+  .glyphs small{font-size:11px;line-height:1.3}
+  .win{gap:16px}.win>span{font-size:48px}
+  .win div{gap:2px;font-size:14px}.win strong{font-size:16px}
+  .done{flex-direction:column;align-items:stretch;gap:10px}
+  .done p{font-size:14px;line-height:1.45}
+  #next{padding:0}
+  .opts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .opt{flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;min-height:56px;padding:8px 12px;border-right:1px solid #141414;border-bottom:1px solid #141414}
+  .opt:nth-child(2n){border-right:none}.opt:nth-child(n+3){border-bottom:none}
+  .opt b{font-size:15px;line-height:1.2}.opt small{font-size:11px}
+
+  #end{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:24px}
+  .sum{flex:none;display:contents}
+  .sc0{gap:6px}
+  .lbl{font-size:13px}.final{font-size:112px}.msg{margin-top:6px;font-size:18px}
+  dl div{gap:2px;padding:12px 0}dl div+div{padding:12px 0 12px 12px}
+  dt{font-size:12px}dd{font-size:24px}
+  .tip{font-size:15px}
+  .acts{display:block}
+  #again{width:100%;padding:0}
+  .rows{flex:none}
+  .rh{padding-bottom:8px;font-size:13px}.rh span+span{display:none}
+  .row{gap:12px;padding:0}.row:hover{background:none}
+  .row .n{width:22px;font-size:13px}
+  .row .nm{flex-direction:column;align-items:stretch;gap:2px;padding:8px 0}
+  .row .nm span{flex:none;font-size:21px;line-height:1.15;white-space:normal}
+  .row .nm small{font-size:12px;white-space:normal}
+  .row .r{width:auto;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="main" class="start">
+  <header>
+    <div class="logo">Fontsense</div>
+    <div class="hr" id="hr"></div>
+  </header>
+
+  <section class="screen" id="start">
+    <div class="hero">
+      <h1>Know<br> your type.</h1>
+      <div class="lv" role="group" aria-label="Difficulty" id="lv"></div>
+    </div>
+    <button class="go" id="begin">Start game
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+    </button>
+  </section>
+
+  <section class="screen" id="round">
+    <section class="spec loading" id="spec">
+      <div class="hint"><div>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5f5f5f" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13 7l4 4"/></svg>
+        <span class="t" id="hintTxt">Click the sentence to type your own</span>
+        <button class="skip" id="reset" hidden>Reset</button>
+      </div></div>
+      <h2 id="lines"></h2>
+      <span class="cx" id="cx" aria-hidden="true"></span><span class="cy" id="cy" aria-hidden="true"></span>
+      <div class="state wait">Loading typeface…</div>
+      <div class="state fail"><span>Couldn’t load this typeface. Check your connection.</span><button id="retry">Try again</button></div>
+    </section>
+    <div class="mid" id="mid" aria-live="polite"></div>
+    <div class="opts" role="group" aria-label="Typeface options" id="opts"></div>
+  </section>
+
+  <section class="screen" id="end">
+    <section class="sum">
+      <div class="sc0"><span class="lbl">Final score</span><h1 class="final" id="final"></h1><p class="msg" id="msg"></p></div>
+      <dl><div><dt>Correct</dt><dd id="nright"></dd></div><div><dt>Missed</dt><dd id="nmiss"></dd></div></dl>
+      <p class="tip" id="tip"></p>
+      <div class="acts"><button class="go" id="again">Play again</button></div>
+    </section>
+    <section class="rows" aria-label="Round by round">
+      <div class="rh"><span>Round by round</span><span>Each name is set in its own face</span></div>
+      <div id="rows"></div>
+    </section>
+  </section>
+</main>
+
+<script>
+{
+const FONTS = [
+  ["Roboto","sans","A mechanical skeleton with open, friendly curves."],
+  ["Open Sans","sans","Wide, open apertures and a calm, neutral rhythm."],
+  ["Montserrat","sans","Wide geometric letters with near-circular bowls."],
+  ["Lato","sans","Semi-rounded details and warm curves on a classical frame."],
+  ["Poppins","sans","Even strokes built from circles and straight lines."],
+  ["Inter","sans","Tall x-height, tight spacing and flat-cut stroke ends."],
+  ["Raleway","sans","Light and elegant, with a W whose middle strokes cross."],
+  ["Nunito","sans","Every stroke ending is rounded off."],
+  ["Rubik","sans","Slightly rounded corners on a squarish, low-contrast frame."],
+  ["Oswald","display","Tall, tightly condensed letters with squared-off curves."],
+  ["Anton","display","Very heavy and condensed, with almost no space inside letters."],
+  ["Abril Fatface","display","Fat strokes against hairline thins, with ball terminals."],
+  ["Bebas Neue","display","Capitals only: even lowercase comes out as tall, narrow caps."],
+  ["Playfair Display","serif","Big x-height, ball terminals and very high stroke contrast."],
+  ["EB Garamond","serif","Small x-height, angled stress and a small-eyed e."],
+  ["Libre Baskerville","serif","Wide letters, crisp serifs and near-vertical stress."],
+  ["Merriweather","serif","Sturdy serifs and a large x-height, built for screens."],
+  ["Lora","serif","Brushed, calligraphic curves with moderate contrast."],
+  ["Roboto Slab","slab","Roboto's shapes with flat, unbracketed slab serifs."],
+  ["Arvo","slab","Round geometric letters with heavy, square slabs."],
+  ["Zilla Slab","slab","Slab serifs with a light, humanist touch and tight curves."],
+  ["Roboto Mono","mono","Every letter the same width, with Roboto's rounded-square curves."],
+  ["Source Code Pro","mono","Every letter the same width; light, clean and open shapes."],
+  ["IBM Plex Mono","mono","Fixed-width letters with sharp, angled cuts where curves meet stems."],
+  ["Lobster","script","Fat, connected script letters with lots of bounce."],
+  ["Pacifico","script","Thick, rounded brush strokes with a retro surf feel."],
+  ["Dancing Script","script","Light connected script whose letters bounce up and down."],
+  ["Caveat","script","Quick, casual handwriting, as if written with a felt pen."]
+].map(([name,cat,tell])=>({name,cat,tell}));
+
+const CAT = {sans:["a sans serif","sans serifs"],display:["a display face","display faces"],serif:["a serif","serifs"],slab:["a slab serif","slab serifs"],mono:["a monospace","monospaced faces"],script:["a script","scripts"]};
+const GLYPHS = [["a","Bowl and terminal","Bowl, terminal"],["g","Ear and loop","Ear, loop"],["e","Eye","Eye"],["R","Leg","Leg"],["y","Tail","Tail"],["k","Leg and serifs","Leg, serifs"],["f","Hood","Hood"],["t","Crossbar","Crossbar"],["S","Spine","Spine"],["Q","Tail","Tail"]];
+const SAMPLES = ["Sphinx of black quartz, judge my vow.","The quick brown fox jumps over the lazy dog.","Pack my box with five dozen liquor jugs.","How vexingly quick daft zebras jump!","Jackdaws love my big sphinx of quartz.","The five boxing wizards jump quickly.","Waltz, bad nymph, for quick jigs vex.","Bright vixens jump; dozy fowl quack."];
+const LEVELS = [["easy","Easy"],["mixed","Mixed"],["expert","Expert"]];
+const ROUNDS = 10, PTS = 100, SKIP = "—";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const byName = n => FONTS.find(f=>f.name===n);
+const fam = n => { const c = byName(n)?.cat; return `'${n}', ${c==="mono"?"monospace":c==="sans"?"sans-serif":"serif"}`; };
+const wait = ms => new Promise(res=>setTimeout(()=>res(false),ms));
+const mobile = () => matchMedia("(max-width:700px)").matches;
+
+// ---------- font loading: fails visibly, can retry
+const CSS_URL = "https://fonts.googleapis.com/css2?" + FONTS.map(f=>"family="+f.name.replace(/ /g,"+")).join("&") + "&display=block";
+let cssReady;
+function loadCss(){
+  const old = $("quizfonts"), l = document.createElement("link");
+  l.rel = "stylesheet"; l.id = "quizfonts";
+  cssReady = new Promise(res=>{ l.onload=()=>res(true); l.onerror=()=>res(false); });
+  l.href = CSS_URL + (old.href ? "&r=" + Date.now() : "");
+  old.replaceWith(l);
+}
+loadCss();
+async function fontReady(name,text){
+  if(!await Promise.race([cssReady, wait(8000)])) return false;
+  try{ const f = await Promise.race([document.fonts.load(`40px "${name}"`,text), wait(8000)]); return !!(f && f.length); }
+  catch(e){ return false; }
+}
+
+// ---------- state
+let S, ready = false, cssFailed = false;
+const getBest = () => { try{ return +localStorage.getItem("fontsense-best")||0; }catch(e){ return 0; } };
+const setBest = v => { try{ localStorage.setItem("fontsense-best",v); }catch(e){} };
+const getLevel = () => { try{ return localStorage.getItem("fontsense-level")||"mixed"; }catch(e){ return "mixed"; } };
+
+function makeOptions(ans, level){
+  const others = shuffle(FONTS.filter(f=>f!==ans));
+  const same = others.filter(f=>f.cat===ans.cat), diff = others.filter(f=>f.cat!==ans.cat);
+  let pick;
+  if(level==="easy"){ const seen = new Set(); pick = diff.filter(f=>!seen.has(f.cat) && seen.add(f.cat)).slice(0,3); }
+  else if(level==="expert") pick = same.slice(0,3);
+  else pick = same.slice(0,1);
+  pick = pick.concat(others.filter(f=>!pick.includes(f))).slice(0,3);
+  return shuffle([ans,...pick]).map(f=>f.name);
+}
+
+function newGame(){
+  S = { screen:"round", level:S?.level||getLevel(), i:0, score:0, lines:S?.lines||null,
+    rounds: shuffle(FONTS).slice(0,ROUNDS).map(f=>({a:f.name, s:Math.floor(Math.random()*SAMPLES.length), pick:null})) };
+  S.rounds.forEach(r=>r.opts = makeOptions(byName(r.a), S.level));
+  show();
+}
+
+// ---------- header
+function bars(cur){
+  return `<span class="bars" aria-hidden="true">${S.rounds.map((r,k)=>{
+    const c = r.pick ? (r.pick===r.a?"#141414":"#c8102e") : (k===cur?"#8a8a8a":"");
+    return `<i${c?` style="background:${c}"`:""}></i>`;}).join("")}</span>`;
+}
+function header(){
+  const hr = $("hr");
+  if(S.screen==="start") hr.innerHTML = `<span class="best">Best<span class="d"> score</span> <strong>${getBest()}</strong></span>`;
+  else if(S.screen==="round") hr.innerHTML = `<span class="prog">${bars(S.i)}<span>Round <strong>${S.i+1}</strong> / ${ROUNDS}</span></span><span class="sc">Score <strong>${S.score}</strong></span>`;
+  else hr.innerHTML = `<span class="prog">${bars(-1)}<span>Game complete</span></span>`;
+}
+
+function show(){
+  ["start","round","end"].forEach(id=>$(id).classList.toggle("on",S.screen===id));
+  $("main").className = S.screen;
+  header();
+  if(S.screen==="start") renderStart();
+  else if(S.screen==="round") startRound();
+  else renderEnd();
+}
+
+// ---------- 1 start
+function renderStart(){
+  $("lv").innerHTML = `<span>Difficulty</span>` + LEVELS.map(([id,l])=>`<button id="lv-${id}" data-l="${id}" aria-pressed="${S.level===id}">${l}</button>`).join("");
+}
+
+// ---------- 2-3 round: specimen (baselines snap to the grid; your pick overlays the answer)
+const cv = document.createElement("canvas").getContext("2d");
+function metrics(family,size){
+  cv.font = `${size}px ${family}`;
+  const m = cv.measureText("Hgx");
+  return m.fontBoundingBoxAscent ? {A:m.fontBoundingBoxAscent,D:m.fontBoundingBoxDescent} : {A:size*.95,D:size*.25};
+}
+function split2(t){
+  const w = t.split(/\s+/);
+  if(t.length<=24 || w.length<2) return [t];
+  let best=[t], d=1e9;
+  for(let i=1;i<w.length;i++){ const a=w.slice(0,i).join(" "), b=w.slice(i).join(" "); if(Math.abs(a.length-b.length)<d){d=Math.abs(a.length-b.length);best=[a,b];} }
+  return best;
+}
+function wrap(t,max){
+  const out=[]; let cur="";
+  t.split(/\s+/).forEach(w=>{ const n=cur?cur+" "+w:w; if(n.length>max && cur){out.push(cur);cur=w;} else cur=n; });
+  if(cur) out.push(cur); return out;
+}
+function drawSpec(){
+  const r = S.rounds[S.i], spec = $("spec"), mob = mobile();
+  const W = spec.clientWidth - (mob?32:80), H = spec.clientHeight - 2;
+  const sample = SAMPLES[r.s];
+  let size, lines, lineH, grid;
+  if(mob){
+    const src = S.lines ? S.lines.join(" ") : sample;
+    const longest = Math.max(1,...src.split(/\s+/).map(w=>w.length));
+    size = Math.max(24,Math.min(44,Math.floor(W/(longest*.55))));
+    lines = S.lines || wrap(sample,Math.floor(W/(size*.5)));
+    grid = 8; lineH = Math.ceil(size*1.15/8)*8;
+  } else {
+    lines = S.lines || split2(sample);
+    const maxLen = Math.max(...lines.map(l=>Math.max(l.length,8)));
+    size = Math.max(40,Math.min(100,Math.floor(W/(maxLen*.52))));
+    grid = 40; lineH = Math.max(40,Math.ceil(size*1.1/40)*40);
+  }
+  S.cur = lines;
+  const wrong = r.pick && r.pick!==r.a && r.pick!==SKIP;
+  const base = fam(r.a), over = wrong ? fam(r.pick) : base;
+  const bOf = f => { const m=metrics(f,size); return (lineH-(m.A+m.D))/2+m.A; };
+  const bBase = bOf(base), gTop = Math.round((bBase-bOf(over))*100)/100;
+  const desired = (H - lines.length*lineH)/2 + (mob?12:16);
+  let pad = Math.round((desired+bBase)/grid)*grid - bBase;
+  if(mob){ if(pad<36) pad += 8*Math.ceil((36-pad)/8); } else if(pad<52) pad += 40;
+  const h2 = $("lines"), verb = mob ? "Tap" : "Click";
+  h2.style.cssText = `padding-top:${Math.round(pad*100)/100}px;font-size:${size}px;font-family:${base}`;
+  h2.innerHTML = lines.map((t,i)=>`<span class="ln" style="height:${lineH}px"><input type="text" id="line${i}" data-i="${i}" spellcheck="false" aria-label="Sample sentence, line ${i+1}. ${verb} to type your own." style="height:${lineH}px;line-height:${lineH}px" value="${esc(t)}">${wrong?`<span class="ov" aria-hidden="true" style="top:${gTop}px;height:${lineH}px;line-height:${lineH}px;font-family:${over}">${esc(t)}</span>`:""}</span>`).join("");
+  $("hintTxt").textContent = mob ? "Tap the sentence to type" : "Click the sentence to type your own";
+  spec.classList.toggle("edited", !!S.lines);
+  $("reset").hidden = !S.lines;
+}
+
+async function startRound(){
+  const r = S.rounds[S.i], key = S.i+"|"+r.a, spec = $("spec");
+  if(spec.dataset.k !== key) ready = false;
+  renderRound();
+  if(spec.dataset.k === key) return;
+  spec.dataset.k = key;
+  spec.classList.remove("failed"); spec.classList.add("loading");
+  const ok = await fontReady(r.a, SAMPLES[r.s] + (S.lines||[]).join(" "));
+  if(spec.dataset.k !== key) return;
+  spec.classList.remove("loading");
+  if(!ok){ spec.classList.add("failed"); cssFailed = true; $("retry").focus(); return; }
+  ready = true; drawSpec(); renderOpts();
+}
+
+function renderOpts(){
+  const r = S.rounds[S.i], done = !!r.pick;
+  $("opts").innerHTML = r.opts.map((n,k)=>{
+    const c = !done ? "" : n===r.a ? "ans" : n===r.pick ? "pick" : "dim";
+    const m = !done ? "" : n===r.a ? "Correct" : n===r.pick ? "Your pick" : "";
+    return `<button class="opt ${c}" id="opt${k}" data-n="${n}"${done||!ready?" disabled":""}><b>${n}</b><small>${m}</small></button>`;
+  }).join("");
+}
+
+function renderRound(){
+  const r = S.rounds[S.i], f = byName(r.a), done = !!r.pick, right = r.pick===r.a;
+  header(); drawSpec(); renderOpts();
+  const nextBtn = `<button id="next">Next round →</button>`;
+  let h = "";
+  if(!done) h = `<div class="q"><p>Which typeface is this?</p><button class="skip" id="skip">Skip</button></div>`;
+  else if(right) h = `<div class="win"><span>+${PTS}</span><div><strong>${f.name}. Nailed it.</strong><span>Score ${S.score}</span></div></div>
+    <div class="done"><p>Spot it next time: ${esc(f.tell)}</p>${nextBtn}</div>`;
+  else {
+    const p = byName(r.pick), close = p.cat===f.cat || mobile();
+    const key = `<div class="key"><span><i class="sw"></i>${f.name}<span class="d"> · answer</span></span><span><i class="sw p"></i>${p.name}<span class="d"> · your pick</span><span class="m"> · you</span></span></div>`;
+    h = close
+      ? `<div class="cmp">${key}<div class="glyphs" tabindex="0" aria-label="Letter by letter comparison, ${mobile()?"swipe":"scroll sideways"} for more">${GLYPHS.map(([c,n,ns])=>`<div><b><span style="font-family:${fam(f.name)}">${c}</span><span style="font-family:${fam(p.name)}">${c}</span></b><small>${mobile()?ns:n}</small></div>`).join("")}</div></div>`
+      : `<div class="cmp far">${key}<p class="farnote">Different families: ${p.name} is ${CAT[p.cat][0]}. ${f.name} is ${CAT[f.cat][0]}: ${esc(f.tell.charAt(0).toLowerCase()+f.tell.slice(1))}</p></div>`;
+    h += `<div class="done"><p class="bad">Not quite — it’s ${f.name}. You picked ${p.name}.</p>${nextBtn}</div>`;
+  }
+  $("mid").innerHTML = h;
+  if(done){
+    $("next").focus();
+    if(!right) fontReady(r.pick, (S.cur||[]).join(" ")+"agekRyftSQ").then(()=>{ if(S.rounds[S.i]===r) drawSpec(); });
+  }
+}
+
+function answer(name){
+  const r = S.rounds[S.i];
+  if(r.pick || !ready || !name) return;
+  r.pick = name;
+  if(name===r.a) S.score += PTS;
+  renderRound();
+}
+function next(){
+  const r = S.rounds[S.i];
+  if(!r.pick) r.pick = SKIP;
+  if(S.i===ROUNDS-1){ S.prevBest = getBest(); if(S.score>S.prevBest) setBest(S.score); S.screen="end"; }
+  else S.i++;
+  show();
+}
+
+// ---------- 4 results
+function renderEnd(){
+  const right = S.rounds.filter(r=>r.pick===r.a).length, miss = ROUNDS-right, prev = S.prevBest??0;
+  $("final").textContent = S.score;
+  const lead = right===10?"Perfect eye.":right>=8?"Sharp eye.":right>=5?"Good going.":"Keep looking closely.";
+  $("msg").textContent = lead + " " + (S.score>prev ? "New best score." : S.score===prev ? "You matched your best score." : `Your best is ${prev}.`);
+  $("nright").textContent = `${right} / ${ROUNDS}`;
+  $("nmiss").textContent = miss;
+  const cats = [...new Set(S.rounds.filter(r=>r.pick!==r.a).map(r=>byName(r.a).cat))];
+  const ex = S.level==="expert" ? "Play again to train that eye." : "Try an Expert round to train that eye.";
+  const all = miss===1 ? "Your miss was" : miss===2 ? "Both misses were" : "All your misses were";
+  $("tip").textContent = !miss ? (S.level==="expert" ? "No misses on Expert. Impressive." : "No misses. Try an Expert round for close cousins only.")
+    : cats.length===1 ? `${all} ${CAT[cats[0]][1]}. ${ex}`
+    : `Your misses were spread across ${cats.length} styles. Play again to train your eye.`;
+  $("rows").innerHTML = S.rounds.map((r,k)=>{
+    const ok = r.pick===r.a;
+    return `<div class="row"><span class="n">${String(k+1).padStart(2,"0")}</span><span class="nm"><span style="font-family:${fam(r.a)}">${r.a}</span><small>${ok?"":r.pick===SKIP?"Skipped":"You picked "+r.pick}</small></span><span class="r" style="color:${ok?"#141414":"#c8102e"}">${ok?"Correct":"Missed"}</span></div>`;
+  }).join("");
+  $("again").focus();
+}
+
+// ---------- events
+$("lv").addEventListener("click",e=>{ const b=e.target.closest("button[data-l]"); if(!b) return; S.level=b.dataset.l; try{localStorage.setItem("fontsense-level",S.level);}catch(_){} renderStart(); });
+$("begin").addEventListener("click",newGame);
+$("again").addEventListener("click",()=>{ S.screen="start"; show(); });
+$("opts").addEventListener("click",e=>{ const b=e.target.closest(".opt"); if(b) answer(b.dataset.n); });
+$("mid").addEventListener("click",e=>{ if(e.target.closest("#next")) next(); else if(e.target.closest("#skip") && ready) next(); });
+$("retry").addEventListener("click",()=>{ if(cssFailed){ cssFailed=false; loadCss(); } $("spec").dataset.k=""; startRound(); });
+$("reset").addEventListener("click",()=>{ S.lines=null; drawSpec(); });
+const lines = $("lines"), spec = $("spec");
+lines.addEventListener("input",e=>{
+  const i = +e.target.dataset.i; if(isNaN(i)) return;
+  S.lines = (S.cur||[]).slice(); S.lines[i] = e.target.value; S.cur = S.lines;
+  const ov = e.target.nextElementSibling; if(ov) ov.textContent = e.target.value;
+  spec.classList.add("edited"); $("reset").hidden = false;
+});
+lines.addEventListener("focusin",()=>spec.classList.add("typing"));
+lines.addEventListener("focusout",()=>spec.classList.remove("typing"));
+spec.addEventListener("pointermove",e=>{
+  if(e.pointerType!=="mouse") return;
+  const b = spec.getBoundingClientRect();
+  $("cx").style.top = (e.clientY-b.top)+"px"; $("cy").style.left = (e.clientX-b.left)+"px";
+  spec.classList.add("hov");
+});
+spec.addEventListener("pointerleave",()=>spec.classList.remove("hov"));
+document.addEventListener("keydown",e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey||!S||e.target.tagName==="INPUT"||S.screen!=="round") return;
+  const r = S.rounds[S.i];
+  if(!r.pick && /^[1-4]$/.test(e.key)) answer(r.opts[+e.key-1]);
+  else if(r.pick && e.key==="Enter" && document.activeElement?.id!=="next") next();
+});
+let lastW = 0, lastMob = null;
+const ro = new ResizeObserver(()=>{
+  if(S?.screen!=="round" || !ready || document.activeElement?.closest?.("#lines")) return;
+  const w = spec.clientWidth, m = mobile();
+  if(w===lastW) return;
+  lastW = w;
+  if(m!==lastMob){ lastMob = m; renderRound(); } else drawSpec();
+});
+ro.observe(spec);
+
+window.claude?.hot?.snapshot?.(()=>S);
+const boot = d => {
+  if(d && d.rounds && d.rounds.every(r=>byName(r.a))){ S=d; show(); }
+  else { S={screen:"start",level:getLevel(),rounds:[],i:0,score:0,lines:null}; show(); }
+};
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
