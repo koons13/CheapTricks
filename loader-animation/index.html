@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loader animation</title>
+<meta name="description" content="The loading screen of Ficus Notes: each leaf of the logo morphs into the next, with the thinking behind the logo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#fff;color:#141414}
+body{font:16px/1.5 "Inter Tight",system-ui,sans-serif}
+a{color:#141414}a:hover{color:#5f5f5f}
+a:focus-visible{outline:3px solid #141414;outline-offset:3px}
+main{min-height:100vh;display:flex;flex-direction:column;gap:32px;padding:48px 64px 72px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;min-height:44px;padding-bottom:12px;border-bottom:2px solid #141414}
+.logo{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-size:22px;font-weight:700;letter-spacing:-.02em}
+.intro{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px 64px}
+h1{margin:0;flex:1 1 560px;font-size:clamp(48px,6.2vw,96px);font-weight:700;line-height:.95;letter-spacing:-.045em}
+.intro p{margin:0;flex:0 1 380px;font-size:18px;color:#3d3d3d}
+.intro a{font-weight:600;text-decoration-thickness:2px;text-underline-offset:4px;white-space:nowrap}
+.grid{background-color:#fff;background-image:linear-gradient(#e2e2e2 1px,transparent 1px),linear-gradient(90deg,#e2e2e2 1px,transparent 1px),linear-gradient(#f2f2f2 1px,transparent 1px),linear-gradient(90deg,#f2f2f2 1px,transparent 1px);background-size:40px 40px,40px 40px,8px 8px,8px 8px}
+.stage{height:clamp(380px,42vw,560px);display:grid;place-items:center;border-top:1px solid #d4d4d4;border-bottom:1px solid #d4d4d4}
+#logo{display:block;width:clamp(380px,42vw,560px);height:auto;max-width:100%}
+.story{display:flex;flex-direction:column;gap:32px;margin-top:32px}
+h2{margin:0;padding-bottom:12px;border-bottom:2px solid #141414;font-size:clamp(28px,4vw,40px);line-height:1.1;font-weight:700;letter-spacing:-.03em}
+.process{display:flex;flex-wrap:wrap;align-items:center;gap:24px 48px}
+.process figure{margin:0;flex:0 0 220px}
+.process img{display:block;width:100%;height:auto;border:1px solid #d4d4d4}
+.steps{flex:1 1 420px;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+.steps li{display:grid;grid-template-columns:96px 1fr;gap:16px;padding-top:12px;border-top:1px solid #141414}
+.steps b{font-size:18px}
+.steps p,.cards p{margin:0;color:#5f5f5f}
+.steps p{max-width:56ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:40px 32px;margin-top:16px}
+.cards article{display:flex;flex-direction:column;gap:12px}
+.art{height:320px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden;border-top:2px solid #141414;border-bottom:1px solid #d4d4d4}
+.art svg{display:block;fill:#141414}
+.art .two{width:220px;height:220px;max-width:100%}
+.seq{display:flex;align-items:center;gap:6px;color:#8a8a8a}
+.seq svg{width:64px;height:64px;flex:0 1 64px}
+.tag{padding:2px 6px;background:#fff;font-size:13px;color:#5f5f5f}
+.photo{padding:0;background:#e2e2e2}
+.photo img{display:block;width:100%;height:100%;object-fit:cover}
+.n{font-size:14px;color:#5f5f5f}
+h3{margin:0;font-size:20px;line-height:1.25;letter-spacing:-.02em}
+.cards p{max-width:46ch}
+@media(max-width:700px){
+  main{gap:16px;padding:20px 16px 48px}
+  header{padding-bottom:8px}
+  .logo{font-size:20px}
+  .intro{gap:16px;margin-top:16px}
+  .stage{height:auto;aspect-ratio:1}
+  #logo{width:86%}
+  .story{gap:24px}
+  .process figure{flex-basis:160px}
+  .steps li{grid-template-columns:72px 1fr}
+  .seq{gap:4px}
+  .seq svg{width:40px;height:40px}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a class="logo" href="../">Conjurer of Cheap Tricks</a>
+  </header>
+
+  <div class="intro">
+    <h1>Loader animation</h1>
+    <p>The loading screen of Ficus Notes, an iOS notes app that uses AI to file every note into the right folder, list or schedule. <a href="https://kunalrathore.com/project-ficus-notes.html">Read the case study →</a></p>
+  </div>
+
+  <section class="stage grid" aria-label="Loader preview">
+    <svg id="logo" viewBox="0 0 1024 1024" role="img" aria-label="Loading">
+      <g id="leaves"></g>
+    </svg>
+  </section>
+
+  <section class="story" aria-labelledby="story-h">
+    <h2 id="story-h">How the logo was made</h2>
+
+    <div class="process">
+      <figure>
+        <img src="logo-grid.png" width="397" height="392" alt="The Ficus Notes logo laid over its construction grid: a circle inside a square, divided by guide lines, with all five leaves meeting at the bottom of the circle.">
+      </figure>
+      <ol class="steps">
+        <li><b>Figma</b><p>Drawn on a circular grid and fitted to the iOS icon grid, so the logo sits cleanly on a home screen.</p></li>
+        <li><b>SVG</b><p>Exported as five leaf paths, each in black at half strength.</p></li>
+        <li><b>Claude</b><p>Animated with Claude: each leaf is traced into points, then swung around the shared stem into the shape of its neighbour.</p></li>
+      </ol>
+    </div>
+
+    <div class="cards">
+      <article>
+        <div class="art grid">
+          <svg class="two" viewBox="0 0 1024 1024" role="img" aria-label="Two leaves overlapping; where they cross, the black is darker"><path d="M764.13 306.681C764.13 552.447 560.042 959.544 511.998 956.507C497.166 956.507 486.299 945.516 471.084 901.776C444.806 826.23 427 680.117 427 512C427 266.233 465.056 66.9999 512 66.9999C558.944 66.9999 764.13 60.914 764.13 306.681Z" fill-opacity="0.5"/><path d="M805.313 630.306C711.784 836.283 563.915 957.316 512.008 956.496C509.084 956.108 506.414 955.647 504 955C458.655 942.85 482.75 752.006 544.12 522.972C605.489 293.938 822.85 250.556 868.194 262.706C910.694 275.206 957.813 399.306 805.313 630.306Z" fill-opacity="0.5"/></svg>
+          <span class="tag">50% + 50% = darker ink</span>
+        </div>
+        <span class="n">01</span>
+        <h3>Black ink on a blank page</h3>
+        <p>The brand is greyscale only. Each leaf is black at half strength, so wherever two overlap the ink deepens, like strokes laid one over another.</p>
+      </article>
+      <article>
+        <div class="art photo">
+          <img src="ficus-crack.jpg" width="1280" height="985" loading="lazy" alt="A young Ficus growing out of a crack in an old tree trunk, its leaves opening from a single stem, in black and white.">
+        </div>
+        <span class="n">02</span>
+        <h3>Why Ficus</h3>
+        <p>Ficus grows where little else can: cracks in walls, bare rock, the branches of other trees. It waits for years, sending a single root out in search of soil, and the moment that root touches ground, it bursts into life. Ideas work the same way.</p>
+      </article>
+      <article>
+        <div class="art grid">
+          <div class="seq"><svg viewBox="0 0 1024 1024" role="img" aria-label="Step 1: leaf 1 of 5 highlighted"><path d="M764.13 306.681C764.13 552.447 560.042 959.544 511.998 956.507C497.166 956.507 486.299 945.516 471.084 901.776C444.806 826.23 427 680.117 427 512C427 266.233 465.056 66.9999 512 66.9999C558.944 66.9999 764.13 60.914 764.13 306.681Z" fill-opacity="0.1"/><path d="M805.313 630.306C711.784 836.283 563.915 957.316 512.008 956.496C509.084 956.108 506.414 955.647 504 955C458.655 942.85 482.75 752.006 544.12 522.972C605.489 293.938 822.85 250.556 868.194 262.706C910.694 275.206 957.813 399.306 805.313 630.306Z" fill-opacity="0.1"/><path d="M332 501C458.963 627.963 566.8 909.364 533.605 942.559C523.272 954.04 519.112 955.454 512.004 956.5C429.504 959 285 925.5 184.5 813C49.4997 673.5 54.4998 463.5 84.9997 404.5C118.194 371.306 205.037 374.037 332 501Z" fill-opacity="0.85"/><path d="M726.946 500.75C618.717 608.979 494.901 835.652 484.654 919.599C486.456 949.671 502.249 957.192 511.997 956.5C515.698 956.237 516.743 957.392 554.017 954.614C661.017 949.114 773.376 888.711 848.002 803.117C969.634 663.607 961.5 504.5 931 445.5C902 405 853.909 373.787 726.946 500.75Z" fill-opacity="0.1"/><path d="M660.885 476.5C752.485 630.929 554.233 928.189 533.397 942.82C529.778 945.953 523.67 955.435 512.385 956.5C485.885 959 366.818 875.15 299.243 722.347C207.642 567.917 240.384 134.5 329.884 106C423.385 65.9996 569.284 322.07 660.885 476.5Z" fill-opacity="0.1"/></svg><span aria-hidden="true">→</span><svg viewBox="0 0 1024 1024" role="img" aria-label="Step 2: leaf 2 of 5 highlighted"><path d="M764.13 306.681C764.13 552.447 560.042 959.544 511.998 956.507C497.166 956.507 486.299 945.516 471.084 901.776C444.806 826.23 427 680.117 427 512C427 266.233 465.056 66.9999 512 66.9999C558.944 66.9999 764.13 60.914 764.13 306.681Z" fill-opacity="0.1"/><path d="M805.313 630.306C711.784 836.283 563.915 957.316 512.008 956.496C509.084 956.108 506.414 955.647 504 955C458.655 942.85 482.75 752.006 544.12 522.972C605.489 293.938 822.85 250.556 868.194 262.706C910.694 275.206 957.813 399.306 805.313 630.306Z" fill-opacity="0.1"/><path d="M332 501C458.963 627.963 566.8 909.364 533.605 942.559C523.272 954.04 519.112 955.454 512.004 956.5C429.504 959 285 925.5 184.5 813C49.4997 673.5 54.4998 463.5 84.9997 404.5C118.194 371.306 205.037 374.037 332 501Z" fill-opacity="0.1"/><path d="M726.946 500.75C618.717 608.979 494.901 835.652 484.654 919.599C486.456 949.671 502.249 957.192 511.997 956.5C515.698 956.237 516.743 957.392 554.017 954.614C661.017 949.114 773.376 888.711 848.002 803.117C969.634 663.607 961.5 504.5 931 445.5C902 405 853.909 373.787 726.946 500.75Z" fill-opacity="0.1"/><path d="M660.885 476.5C752.485 630.929 554.233 928.189 533.397 942.82C529.778 945.953 523.67 955.435 512.385 956.5C485.885 959 366.818 875.15 299.243 722.347C207.642 567.917 240.384 134.5 329.884 106C423.385 65.9996 569.284 322.07 660.885 476.5Z" fill-opacity="0.85"/></svg><span aria-hidden="true">→</span><svg viewBox="0 0 1024 1024" role="img" aria-label="Step 3: leaf 3 of 5 highlighted"><path d="M764.13 306.681C764.13 552.447 560.042 959.544 511.998 956.507C497.166 956.507 486.299 945.516 471.084 901.776C444.806 826.23 427 680.117 427 512C427 266.233 465.056 66.9999 512 66.9999C558.944 66.9999 764.13 60.914 764.13 306.681Z" fill-opacity="0.85"/><path d="M805.313 630.306C711.784 836.283 563.915 957.316 512.008 956.496C509.084 956.108 506.414 955.647 504 955C458.655 942.85 482.75 752.006 544.12 522.972C605.489 293.938 822.85 250.556 868.194 262.706C910.694 275.206 957.813 399.306 805.313 630.306Z" fill-opacity="0.1"/><path d="M332 501C458.963 627.963 566.8 909.364 533.605 942.559C523.272 954.04 519.112 955.454 512.004 956.5C429.504 959 285 925.5 184.5 813C49.4997 673.5 54.4998 463.5 84.9997 404.5C118.194 371.306 205.037 374.037 332 501Z" fill-opacity="0.1"/><path d="M726.946 500.75C618.717 608.979 494.901 835.652 484.654 919.599C486.456 949.671 502.249 957.192 511.997 956.5C515.698 956.237 516.743 957.392 554.017 954.614C661.017 949.114 773.376 888.711 848.002 803.117C969.634 663.607 961.5 504.5 931 445.5C902 405 853.909 373.787 726.946 500.75Z" fill-opacity="0.1"/><path d="M660.885 476.5C752.485 630.929 554.233 928.189 533.397 942.82C529.778 945.953 523.67 955.435 512.385 956.5C485.885 959 366.818 875.15 299.243 722.347C207.642 567.917 240.384 134.5 329.884 106C423.385 65.9996 569.284 322.07 660.885 476.5Z" fill-opacity="0.1"/></svg><span aria-hidden="true">→</span><svg viewBox="0 0 1024 1024" role="img" aria-label="Step 4: leaf 4 of 5 highlighted"><path d="M764.13 306.681C764.13 552.447 560.042 959.544 511.998 956.507C497.166 956.507 486.299 945.516 471.084 901.776C444.806 826.23 427 680.117 427 512C427 266.233 465.056 66.9999 512 66.9999C558.944 66.9999 764.13 60.914 764.13 306.681Z" fill-opacity="0.1"/><path d="M805.313 630.306C711.784 836.283 563.915 957.316 512.008 956.496C509.084 956.108 506.414 955.647 504 955C458.655 942.85 482.75 752.006 544.12 522.972C605.489 293.938 822.85 250.556 868.194 262.706C910.694 275.206 957.813 399.306 805.313 630.306Z" fill-opacity="0.85"/><path d="M332 501C458.963 627.963 566.8 909.364 533.605 942.559C523.272 954.04 519.112 955.454 512.004 956.5C429.504 959 285 925.5 184.5 813C49.4997 673.5 54.4998 463.5 84.9997 404.5C118.194 371.306 205.037 374.037 332 501Z" fill-opacity="0.1"/><path d="M726.946 500.75C618.717 608.979 494.901 835.652 484.654 919.599C486.456 949.671 502.249 957.192 511.997 956.5C515.698 956.237 516.743 957.392 554.017 954.614C661.017 949.114 773.376 888.711 848.002 803.117C969.634 663.607 961.5 504.5 931 445.5C902 405 853.909 373.787 726.946 500.75Z" fill-opacity="0.1"/><path d="M660.885 476.5C752.485 630.929 554.233 928.189 533.397 942.82C529.778 945.953 523.67 955.435 512.385 956.5C485.885 959 366.818 875.15 299.243 722.347C207.642 567.917 240.384 134.5 329.884 106C423.385 65.9996 569.284 322.07 660.885 476.5Z" fill-opacity="0.1"/></svg><span aria-hidden="true">→</span><svg viewBox="0 0 1024 1024" role="img" aria-label="Step 5: leaf 5 of 5 highlighted"><path d="M764.13 306.681C764.13 552.447 560.042 959.544 511.998 956.507C497.166 956.507 486.299 945.516 471.084 901.776C444.806 826.23 427 680.117 427 512C427 266.233 465.056 66.9999 512 66.9999C558.944 66.9999 764.13 60.914 764.13 306.681Z" fill-opacity="0.1"/><path d="M805.313 630.306C711.784 836.283 563.915 957.316 512.008 956.496C509.084 956.108 506.414 955.647 504 955C458.655 942.85 482.75 752.006 544.12 522.972C605.489 293.938 822.85 250.556 868.194 262.706C910.694 275.206 957.813 399.306 805.313 630.306Z" fill-opacity="0.1"/><path d="M332 501C458.963 627.963 566.8 909.364 533.605 942.559C523.272 954.04 519.112 955.454 512.004 956.5C429.504 959 285 925.5 184.5 813C49.4997 673.5 54.4998 463.5 84.9997 404.5C118.194 371.306 205.037 374.037 332 501Z" fill-opacity="0.1"/><path d="M726.946 500.75C618.717 608.979 494.901 835.652 484.654 919.599C486.456 949.671 502.249 957.192 511.997 956.5C515.698 956.237 516.743 957.392 554.017 954.614C661.017 949.114 773.376 888.711 848.002 803.117C969.634 663.607 961.5 504.5 931 445.5C902 405 853.909 373.787 726.946 500.75Z" fill-opacity="0.85"/><path d="M660.885 476.5C752.485 630.929 554.233 928.189 533.397 942.82C529.778 945.953 523.67 955.435 512.385 956.5C485.885 959 366.818 875.15 299.243 722.347C207.642 567.917 240.384 134.5 329.884 106C423.385 65.9996 569.284 322.07 660.885 476.5Z" fill-opacity="0.1"/></svg></div>
+          <span class="tag">Leaf 1 → 2 → 3 → 4 → 5, then back to 1</span>
+        </div>
+        <span class="n">03</span>
+        <h3>Waiting, but growing</h3>
+        <p>Each leaf slides into the place of its neighbour, left to right, and the last swings back round to the first. The flower never breaks, it only shifts, so the wait feels like something quietly growing.</p>
+      </article>
+    </div>
+  </section>
+</main>
+
+<script>
+// The five leaves of the Ficus Notes logo, in document order.
+const LEAVES = [
+  "M764.13 306.681C764.13 552.447 560.042 959.544 511.998 956.507C497.166 956.507 486.299 945.516 471.084 901.776C444.806 826.23 427 680.117 427 512C427 266.233 465.056 66.9999 512 66.9999C558.944 66.9999 764.13 60.914 764.13 306.681Z",
+  "M805.313 630.306C711.784 836.283 563.915 957.316 512.008 956.496C509.084 956.108 506.414 955.647 504 955C458.655 942.85 482.75 752.006 544.12 522.972C605.489 293.938 822.85 250.556 868.194 262.706C910.694 275.206 957.813 399.306 805.313 630.306Z",
+  "M332 501C458.963 627.963 566.8 909.364 533.605 942.559C523.272 954.04 519.112 955.454 512.004 956.5C429.504 959 285 925.5 184.5 813C49.4997 673.5 54.4998 463.5 84.9997 404.5C118.194 371.306 205.037 374.037 332 501Z",
+  "M726.946 500.75C618.717 608.979 494.901 835.652 484.654 919.599C486.456 949.671 502.249 957.192 511.997 956.5C515.698 956.237 516.743 957.392 554.017 954.614C661.017 949.114 773.376 888.711 848.002 803.117C969.634 663.607 961.5 504.5 931 445.5C902 405 853.909 373.787 726.946 500.75Z",
+  "M660.885 476.5C752.485 630.929 554.233 928.189 533.397 942.82C529.778 945.953 523.67 955.435 512.385 956.5C485.885 959 366.818 875.15 299.243 722.347C207.642 567.917 240.384 134.5 329.884 106C423.385 65.9996 569.284 322.07 660.885 476.5Z"
+];
+const NS = "http://www.w3.org/2000/svg";
+const N = 240;                 // points sampled per leaf
+const TIP = [512, 956];        // shared stem point all leaves grow from
+const HOLD = 0.25;             // fraction of each step spent resting on the logo
+
+const svg = document.getElementById("logo");
+const group = document.getElementById("leaves");
+
+// Turn each leaf into N evenly spaced points, all wound the same way and
+// starting at the stem tip, so any leaf can be blended point-by-point into another.
+function sample(d) {
+  const p = document.createElementNS(NS, "path");
+  p.setAttribute("d", d);
+  svg.appendChild(p);
+  const len = p.getTotalLength();
+  let pts = [];
+  for (let i = 0; i < N; i++) {
+    const q = p.getPointAtLength((len * i) / N);
+    pts.push([q.x, q.y]);
+  }
+  p.remove();
+  let area = 0;
+  for (let i = 0; i < N; i++) {
+    const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % N];
+    area += x1 * y2 - x2 * y1;
+  }
+  if (area < 0) pts.reverse();
+  let best = 0, bd = Infinity;
+  pts.forEach(([x, y], i) => {
+    const dd = (x - TIP[0]) ** 2 + (y - TIP[1]) ** 2;
+    if (dd < bd) { bd = dd; best = i; }
+  });
+  return pts.slice(best).concat(pts.slice(0, best));
+}
+const SHAPES = LEAVES.map(sample);
+
+// Each leaf gets an axis: the direction from the stem tip to its centre.
+// A morph turns the leaf around the stem from one axis to the next, while the
+// outline reshapes in the leaf's own upright frame. That keeps the leaf full
+// size mid-swing instead of collapsing through the middle.
+const rot = ([x, y], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+const LEAF = SHAPES.map(pts => {
+  let cx = 0, cy = 0;
+  pts.forEach(([x, y]) => { cx += x; cy += y; });
+  const axis = Math.atan2(cy / N - TIP[1], cx / N - TIP[0]);
+  return { axis, local: pts.map(([x, y]) => rot([x - TIP[0], y - TIP[1]], -axis)) };
+}).sort((a, b) => a.axis - b.axis); // number the leaves 1–5 from left to right
+
+// For each leaf → next leaf, pick the point pairing (shift along the outline)
+// that moves the points least.
+function pairUp(A, B) {
+  let best = 0, bestCost = Infinity;
+  for (let s = -N / 4; s <= N / 4; s++) {
+    let c = 0;
+    for (let i = 0; i < N; i++) {
+      const p = A.local[i], q = B.local[(i + s + N) % N];
+      c += (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
+    }
+    if (c < bestCost) { bestCost = c; best = s; }
+  }
+  const turn = Math.atan2(Math.sin(B.axis - A.axis), Math.cos(B.axis - A.axis));
+  return { a: A.local, b: A.local.map((_, i) => B.local[(i + best + N) % N]), from: A.axis, turn };
+}
+const PAIRS = LEAF.map((A, k) => pairUp(A, LEAF[(k + 1) % LEAF.length]));
+
+// Shape of the leaf moving from slot k to slot k+1, at time t (0–1).
+function toPath(k, t) {
+  const { a, b, from, turn } = PAIRS[k];
+  const ang = from + turn * t;
+  let d = "";
+  for (let i = 0; i < N; i++) {
+    const [x, y] = rot([a[i][0] + (b[i][0] - a[i][0]) * t, a[i][1] + (b[i][1] - a[i][1]) * t], ang);
+    d += (i ? "L" : "M") + (x + TIP[0]).toFixed(1) + " " + (y + TIP[1]).toFixed(1);
+  }
+  return d + "Z";
+}
+
+const paths = SHAPES.map(() => {
+  const p = document.createElementNS(NS, "path");
+  p.setAttribute("fill", "#141414");
+  p.setAttribute("opacity", "0.5");
+  group.appendChild(p);
+  return p;
+});
+
+const STEP_MS = 2400;          // one leaf-to-leaf move, including the rest
+const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+
+let phase = 0, last = null;
+const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches; // hold the logo still
+function render(now) {
+  if (REDUCE) { if (last === null) { last = now; paths.forEach((p, k) => p.setAttribute("d", toPath(k, 0))); } return; }
+  if (last !== null) phase += Math.min(now - last, 100) / STEP_MS;
+  last = now;
+  const i = Math.floor(phase);
+  const t = ease(Math.min(1, (phase - i) / (1 - HOLD)));
+  const L = SHAPES.length;
+  // Leaf k currently sits in slot (k + i) and is moving into the next slot.
+  paths.forEach((p, k) => p.setAttribute("d", toPath((k + i) % L, t)));
+  requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
