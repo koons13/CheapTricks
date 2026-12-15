@@ -25,7 +25,8 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px so
 main{box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;gap:32px;padding:48px 64px;color:#141414;background:#fff}
 main.end{gap:40px}
 header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;min-height:44px;padding-bottom:12px;border-bottom:2px solid #141414}
-.logo{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.logo{justify-self:start;min-height:44px;padding:0;border:none;background:none;color:#141414;font-size:22px;font-weight:700;letter-spacing:-.02em;text-align:left}
+.logo:hover{color:#5f5f5f}
 .hr{display:flex;flex-wrap:wrap;align-items:center;gap:12px 36px;font-size:16px}
 .prog{display:flex;align-items:center;gap:12px}
 .bars{display:grid;grid-template-columns:repeat(10,12px);gap:3px}
@@ -46,8 +47,9 @@ header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
 #begin{min-height:60px;padding:0 36px;font-size:18px}
 
 /* 2-3 round */
-#round{flex:1;flex-direction:column;gap:32px}
-.spec{position:relative;flex:0 0 auto;height:480px;padding:0 40px;border-top:1px solid #d4d4d4;border-bottom:1px solid #d4d4d4;overflow:hidden;cursor:text;background:linear-gradient(#e2e2e2 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,#e2e2e2 1px,transparent 1px) 0 0/40px 40px,linear-gradient(#f2f2f2 1px,transparent 1px) 0 0/8px 8px,linear-gradient(90deg,#f2f2f2 1px,transparent 1px) 0 0/8px 8px #fff}
+#round{flex:1;min-height:0;flex-direction:column;gap:32px}
+@media(min-width:701px){main.round{height:100%}}
+.spec{position:relative;flex:0 1 480px;height:480px;min-height:240px;padding:0 40px;border-top:1px solid #d4d4d4;border-bottom:1px solid #d4d4d4;overflow:hidden;cursor:text;background:linear-gradient(#e2e2e2 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,#e2e2e2 1px,transparent 1px) 0 0/40px 40px,linear-gradient(#f2f2f2 1px,transparent 1px) 0 0/8px 8px,linear-gradient(90deg,#f2f2f2 1px,transparent 1px) 0 0/8px 8px #fff}
 .hint{position:absolute;top:8px;left:40px;right:40px;z-index:2;display:flex;justify-content:flex-end;align-items:center;pointer-events:none}
 .hint>div{display:flex;align-items:center;gap:12px;padding:2px 6px;background:#fff;pointer-events:auto}
 .hint .t{font-size:14px;color:#5f5f5f}
@@ -66,7 +68,7 @@ header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
 .spec.loading .wait,.spec.failed .fail{display:flex}
 .spec.loading h2,.spec.failed h2{visibility:hidden}
 
-.mid{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:16px}
+.mid{flex:1 0 224px;min-height:224px;display:flex;flex-direction:column;justify-content:flex-end;gap:16px}
 .q{display:flex;justify-content:space-between;align-items:center;gap:16px}
 .q p{margin:0;font-size:18px;font-weight:600}
 .cmp{display:flex;flex-direction:column;gap:12px}
@@ -149,14 +151,14 @@ dt{font-size:14px;color:#5f5f5f}dd{margin:0;font-size:32px;font-weight:700}
   #begin svg{width:18px;height:18px}
 
   #round{gap:14px}
-  .spec{height:320px;padding:0 16px}
+  .spec{flex:0 0 320px;height:320px;padding:0 16px}
   .hint{top:6px;left:16px;right:16px}
   .hint>div{gap:6px;padding:2px 4px}
   .hint svg{display:none}
   .hint .t{font-size:12px}
   .hint .skip{min-height:32px;padding:0 2px;font-size:12px;text-underline-offset:3px}
   .spec.edited .hint .t{display:none}
-  .mid{gap:12px;min-height:0}
+  .mid{flex:1 0 240px;min-height:240px;gap:12px}
   .q{gap:12px}.q p{font-size:17px}
   .q .skip{padding:0 2px}
   .cmp,.cmp.far{gap:10px}
@@ -201,7 +203,7 @@ dt{font-size:14px;color:#5f5f5f}dd{margin:0;font-size:32px;font-weight:700}
 <body>
 <main id="main" class="start">
   <header>
-    <div class="logo">Fontsense</div>
+    <button class="logo" id="home" type="button">Know your type</button>
     <div class="hr" id="hr"></div>
   </header>
 
@@ -383,27 +385,29 @@ function drawSpec(){
   const r = S.rounds[S.i], spec = $("spec"), mob = mobile();
   const W = spec.clientWidth - (mob?32:80), H = spec.clientHeight - 2;
   const sample = SAMPLES[r.s];
-  let size, lines, lineH, grid;
-  if(mob){
-    const src = S.lines ? S.lines.join(" ") : sample;
-    const longest = Math.max(1,...src.split(/\s+/).map(w=>w.length));
-    size = Math.max(24,Math.min(44,Math.floor(W/(longest*.55))));
-    lines = S.lines || wrap(sample,Math.floor(W/(size*.5)));
-    grid = 8; lineH = Math.ceil(size*1.15/8)*8;
-  } else {
-    lines = S.lines || split2(sample);
-    const maxLen = Math.max(...lines.map(l=>Math.max(l.length,8)));
-    size = Math.max(40,Math.min(100,Math.floor(W/(maxLen*.52))));
-    grid = 40; lineH = Math.max(40,Math.ceil(size*1.1/40)*40);
-  }
-  S.cur = lines;
   const wrong = r.pick && r.pick!==r.a && r.pick!==SKIP;
   const base = fam(r.a), over = wrong ? fam(r.pick) : base;
+  // Size from the real width of the text in this typeface, then shrink until every line fits the height too.
+  const widest = (sz,ls) => { cv.font = `${sz}px ${base}`; return Math.max(1,...ls.map(l=>cv.measureText(l).width)); };
+  const grid = mob ? 8 : 40, top0 = mob ? 36 : 52, minSize = mob ? 18 : 24;
+  const lhOf = sz => mob ? Math.ceil(sz*1.15/8)*8 : Math.max(40,Math.ceil(sz*1.1/40)*40);
+  let size, lines;
+  if(mob){
+    size = 44;
+    for(;;){ lines = S.lines || wrap(sample,Math.max(8,Math.floor(W/(size*.5)))); if(widest(size,lines)<=W || size<=minSize) break; size -= 2; }
+  } else {
+    lines = S.lines || split2(sample);
+    size = Math.max(minSize,Math.min(100,Math.floor(100*W/widest(100,lines))));
+  }
+  while(size>minSize && (widest(size,lines)>W || top0 + lines.length*lhOf(size) > H)) size -= 2;
+  const lineH = lhOf(size);
+  S.cur = lines;
   const bOf = f => { const m=metrics(f,size); return (lineH-(m.A+m.D))/2+m.A; };
   const bBase = bOf(base), gTop = Math.round((bBase-bOf(over))*100)/100;
   const desired = (H - lines.length*lineH)/2 + (mob?12:16);
   let pad = Math.round((desired+bBase)/grid)*grid - bBase;
-  if(mob){ if(pad<36) pad += 8*Math.ceil((36-pad)/8); } else if(pad<52) pad += 40;
+  if(pad<top0) pad += grid*Math.ceil((top0-pad)/grid);
+  if(pad + lines.length*lineH > H) pad = Math.max(top0, H - lines.length*lineH);
   const h2 = $("lines"), verb = mob ? "Tap" : "Click";
   h2.style.cssText = `padding-top:${Math.round(pad*100)/100}px;font-size:${size}px;font-family:${base}`;
   h2.innerHTML = lines.map((t,i)=>`<span class="ln" style="height:${lineH}px"><input type="text" id="line${i}" data-i="${i}" spellcheck="false" aria-label="Sample sentence, line ${i+1}. ${verb} to type your own." style="height:${lineH}px;line-height:${lineH}px" value="${esc(t)}">${wrong?`<span class="ov" aria-hidden="true" style="top:${gTop}px;height:${lineH}px;line-height:${lineH}px;font-family:${over}">${esc(t)}</span>`:""}</span>`).join("");
@@ -498,6 +502,7 @@ function renderEnd(){
 $("lv").addEventListener("click",e=>{ const b=e.target.closest("button[data-l]"); if(!b) return; S.level=b.dataset.l; try{localStorage.setItem("fontsense-level",S.level);}catch(_){} renderStart(); });
 $("begin").addEventListener("click",newGame);
 $("again").addEventListener("click",()=>{ S.screen="start"; show(); });
+$("home").addEventListener("click",()=>{ if(S.screen!=="start"){ S.screen="start"; show(); } });
 $("opts").addEventListener("click",e=>{ const b=e.target.closest(".opt"); if(b) answer(b.dataset.n); });
 $("mid").addEventListener("click",e=>{ if(e.target.closest("#next")) next(); else if(e.target.closest("#skip") && ready) next(); });
 $("retry").addEventListener("click",()=>{ if(cssFailed){ cssFailed=false; loadCss(); } $("spec").dataset.k=""; startRound(); });
@@ -524,12 +529,12 @@ document.addEventListener("keydown",e=>{
   if(!r.pick && /^[1-4]$/.test(e.key)) answer(r.opts[+e.key-1]);
   else if(r.pick && e.key==="Enter" && document.activeElement?.id!=="next") next();
 });
-let lastW = 0, lastMob = null;
+let lastW = 0, lastH = 0, lastMob = null;
 const ro = new ResizeObserver(()=>{
   if(S?.screen!=="round" || !ready || document.activeElement?.closest?.("#lines")) return;
-  const w = spec.clientWidth, m = mobile();
-  if(w===lastW) return;
-  lastW = w;
+  const w = spec.clientWidth, h = spec.clientHeight, m = mobile();
+  if(w===lastW && h===lastH) return;
+  lastW = w; lastH = h;
   if(m!==lastMob){ lastMob = m; renderRound(); } else drawSpec();
 });
 ro.observe(spec);
