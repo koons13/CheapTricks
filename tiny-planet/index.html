@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tiny Planet</title>
+<meta name="description" content="An asteroid so small you can walk into the night.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#f1ead9;--soft:#aeb0c6;--sky:#0e1122;--amber:#f2a65a}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--sky);color:var(--ink);font:16px/1.4 "Inter Tight",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas.dragging{cursor:grabbing}
+canvas.pointing{cursor:pointer}
+canvas:focus-visible{outline:2px solid var(--amber);outline-offset:-4px}
+.top,.bottom{position:fixed;left:0;right:0;display:flex;justify-content:space-between;gap:16px;pointer-events:none;
+  padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+.top{top:0;align-items:flex-start}
+.bottom{bottom:0;align-items:flex-end}
+nav,.buttons{display:flex;align-items:center;gap:8px}
+.top a,button{pointer-events:auto}
+.top a{display:inline-flex;align-items:center;min-height:44px;margin-right:8px;color:var(--soft);text-decoration:none}
+.top a:hover{color:var(--ink)}
+button{min-width:44px;min-height:44px;padding:0 14px;border:1px solid #4a4f72;border-radius:4px;background:var(--sky);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button:hover{border-color:var(--ink)}
+button[hidden]{display:none}
+button[aria-current=true]{background:var(--ink);border-color:var(--ink);color:var(--sky)}
+.main{background:var(--amber);border-color:var(--amber);color:#1b1408}
+.main.on{background:var(--ink)}
+.top a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.words{max-width:calc(40ch + 24px);min-height:104px;margin:-8px -12px;padding:8px 12px;border-radius:4px;background:rgba(14,17,34,.82)}
+.words h1{margin:0;font-size:20px;line-height:1.2;font-weight:700}
+.words p{margin:4px 0 0}
+.words .help{color:var(--soft);font-size:14px}
+.touch{display:none}
+.time{display:flex;align-items:center;gap:12px;text-align:right}
+.time strong{display:block;font-size:20px;line-height:1.2;font-weight:700}
+.time span{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+.time svg{overflow:visible;width:44px;height:44px;flex:none}
+#problem{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:var(--sky)}
+#problem[hidden]{display:none}
+@media (hover:none){.keys{display:none}.touch{display:inline}}
+@media (max-width:640px){.words{margin:0;padding:0;background:none}.bottom{padding-top:12px;background:rgba(14,17,34,.82)}.time span{white-space:nowrap}.time svg{width:32px;height:32px}.time{gap:8px}nav,.top{gap:6px}.top a{margin-right:2px}.bottom{flex-direction:column;align-items:stretch}.buttons button{flex:1 1 auto;padding:0 8px}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}
+</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" role="application" aria-label="Tiny asteroid. Left and right arrows turn, up arrow walks, hold Space to wait."></canvas>
+
+<div class="top">
+  <nav aria-label="Levels"><a href="../">Home</a>
+    <button data-level="0" aria-label="Level 1">1</button><button data-level="1" aria-label="Level 2">2</button><button data-level="2" aria-label="Level 3">3</button>
+  </nav>
+  <div class="time">
+    <div><strong id="phase"></strong><span id="countdown"></span></div>
+    <svg viewBox="0 0 44 44" aria-hidden="true">
+      <path d="M4 22a18 18 0 0 1 36 0z" fill="#f2a65a" opacity=".3"/>
+      <circle cx="22" cy="22" r="18" fill="none" stroke="#3a3e5c" stroke-width="2"/>
+      <path d="M4 22h36" stroke="#3a3e5c" stroke-width="2"/>
+      <circle id="dial" r="5" fill="#f2a65a"/>
+    </svg>
+  </div>
+</div>
+
+<div class="bottom">
+  <div class="words">
+    <h1 id="title"></h1>
+    <p id="message" role="status"></p>
+    <p class="help"><span class="keys">← → turn, ↑ walk, ↓ step back, hold Space to wait. Or click a tile.</span><span class="touch">Tap a tile to walk. Drag to look around.</span></p>
+  </div>
+  <div class="buttons">
+    <button id="hint">Hint</button>
+    <button id="restart">Restart</button>
+    <button id="wait" class="main">Hold to wait</button>
+    <button id="next" class="main" hidden>Next level</button>
+  </div>
+</div>
+<div id="problem" hidden><p>The planet couldn’t load. Check your connection, then refresh the page.</p></div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+let THREE, rules, puzzles, renderer;
+const canvas = $('view');
+try {
+  [THREE, rules, puzzles] = await Promise.all([import('three'), import('./planet.js'), import('./puzzles.js')]);
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+} catch (error) {
+  $('problem').hidden = false;
+  throw error;
+}
+const { makeTiles, findPath, solarAngle, sunlight, isDay, secondsToChange } = rules;
+const { LEVELS, DAY_LENGTH, SECONDS_PER_TILE, startSpin, kindOf, isSolid } = puzzles;
+
+/* ---------- Things to tune ---------- */
+const RADIUS = 2;
+const WAIT_SPEED = 10;       // how much faster time runs while you hold wait
+const CAMERA_TILT = 0.4;    // 0 looks straight down on you, larger shows more horizon
+
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const clamp = THREE.MathUtils.clamp;
+
+/* ---------- Scene and sun ---------- */
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0e1122');
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+
+const sun = new THREE.DirectionalLight('#ffe6c4', 2.8);
+sun.position.set(10, 0, 0);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.normalBias = 0.03;
+Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 5, far: 15 });
+scene.add(sun, new THREE.AmbientLight('#a3aee0', 1.5));
+
+const sunBall = new THREE.Mesh(new THREE.SphereGeometry(1.5, 32, 16), new THREE.MeshBasicMaterial({ color: '#f7b066' }));
+sunBall.position.set(30, 0, 0);
+const glowCanvas = document.createElement('canvas');
+glowCanvas.width = glowCanvas.height = 128;
+const pen = glowCanvas.getContext('2d');
+const gradient = pen.createRadialGradient(64, 64, 8, 64, 64, 64);
+gradient.addColorStop(0, 'rgba(242,166,90,.6)');
+gradient.addColorStop(1, 'rgba(242,166,90,0)');
+pen.fillStyle = gradient;
+pen.fillRect(0, 0, 128, 128);
+const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(glowCanvas), depthWrite: false }));
+glow.scale.setScalar(11);
+glow.position.copy(sunBall.position);
+scene.add(sunBall, glow);
+
+// Other planets, far enough away that you can see their night side.
+for (const [x, y, z, r, color] of [[-20, 7, -16, 1.5, '#6c74c9'], [6, -9, 27, 1.1, '#c98a7a']]) {
+  const other = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 16), new THREE.MeshLambertMaterial({ color }));
+  other.position.set(x, y, z);
+  scene.add(other);
+}
+const starSpots = [];
+for (let i = 0; i < 500; i++) starSpots.push(...V().randomDirection().multiplyScalar(90));
+const starShape = new THREE.BufferGeometry();
+starShape.setAttribute('position', new THREE.Float32BufferAttribute(starSpots, 3));
+scene.add(new THREE.Points(starShape, new THREE.PointsMaterial({ color: '#cfd2ea', size: 1.6, sizeAttenuation: false })));
+
+/* ---------- Planet ---------- */
+const tiles = makeTiles();
+const planet = new THREE.Group();
+scene.add(planet);
+// An asteroid isn't round. This is how high the ground is in any direction.
+const ground = n => RADIUS * (1 + 0.035 * Math.sin(2.1 * n.x + 0.6) * Math.cos(1.7 * n.y - 0.4)
+  + 0.03 * Math.sin(2.9 * n.z + 1.9 * n.y) + 0.014 * Math.sin(5.3 * n.x - 4.1 * n.z + 1));
+const onGround = (n, height = 0) => n.clone().multiplyScalar(ground(n) + height);
+
+const core = new THREE.Mesh(new THREE.SphereGeometry(1.2, 32, 16), new THREE.MeshBasicMaterial({ color: '#07070c' }));
+planet.add(core);
+
+const LINE = 0.016;   // width of the pale line around each tile
+const LINE_COLOUR = [1.5, 1.45, 1.35];
+const rimOf = (tile, inset) => tile.corners.map(c => V(...c).lerp(V(...tile.centre), inset).normalize());
+
+function buildShape(fill) {
+  const position = [], tint = [];
+  fill((points, colours) => points.forEach((p, i) => { position.push(...p); tint.push(...(colours[i] ?? colours[0])); }));
+  const shape = new THREE.BufferGeometry();
+  shape.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  shape.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
+  return shape;
+}
+function addLines(tile, put) {
+  const outer = rimOf(tile, 0), inner = rimOf(tile, LINE), steps = 8;
+  outer.forEach((a, i) => {
+    const j = (i + 1) % outer.length;
+    const along = (from, to, t) => onGround(from.clone().lerp(to, t).normalize());
+    for (let s = 0; s < steps; s++) {
+      const [a0, a1] = [s, s + 1].map(k => along(a, outer[j], k / steps));
+      const [b0, b1] = [s, s + 1].map(k => along(inner[i], inner[j], k / steps));
+      put([a0, a1, b0, a1, b1, b0], [LINE_COLOUR]);
+    }
+  });
+}
+
+// Random-looking but repeatable bumps, from 0 to 1. Larger `scale` means finer bumps.
+const speck = (x, y, z) => { const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h); };
+function bumps(n, scale) {
+  const [x, y, z] = [n.x * scale, n.y * scale, n.z * scale], [i, j, k] = [x, y, z].map(Math.floor);
+  const [u, v, w] = [x - i, y - j, z - k].map(t => t * t * (3 - 2 * t)), mix = THREE.MathUtils.lerp;
+  const edge = (dy, dz) => mix(speck(i, j + dy, k + dz), speck(i + 1, j + dy, k + dz), u);
+  return mix(mix(edge(0, 0), edge(1, 0), v), mix(edge(0, 1), edge(1, 1), v), w);
+}
+
+// Solid ground: chipped, uneven rock.
+const ROUGH_HEIGHT = 0.085, ROUGH_EDGES = 0.9;
+function groundShape(tile) {
+  const sides = rimOf(tile, LINE).map((a, i, all) => a.clone().cross(all[(i + 1) % all.length]).normalize());
+  const surface = p => {
+    // Fade out at the edges so neighbouring tiles still meet.
+    const inside = THREE.MathUtils.smoothstep(Math.min(...sides.map(side => Math.abs(side.dot(p)))), 0, 0.05);
+    const height = (bumps(p, 9) - 0.5) * 0.6 + (bumps(p, 21) - 0.5) * 0.4;
+    return onGround(p, inside * height * ROUGH_HEIGHT);
+  };
+  const shade = p => { const b = 1 + (bumps(p, 5) - 0.5) * 0.16 + (bumps(p, 26) - 0.5) * 0.12; return [b, b, b]; };
+  const shape = buildShape(put => {
+    const curve = (a, b, c, depth) => {
+      if (!depth) { put([a, b, c].map(surface), [a, b, c].map(shade)); return; }
+      const mid = (p, q) => p.clone().add(q).normalize();
+      const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
+      curve(a, ab, ca, depth - 1); curve(ab, b, bc, depth - 1);
+      curve(ca, bc, c, depth - 1); curve(ab, bc, ca, depth - 1);
+    };
+    const rim = rimOf(tile, LINE), centre = V(...tile.centre);
+    rim.forEach((a, i) => curve(centre, a, rim[(i + 1) % rim.length], 4));
+    addLines(tile, put);
+  });
+  // Smooth normals taken from the slope of the ground, so tiles meet without a crease.
+  const p = shape.attributes.position, normals = [];
+  for (let i = 0; i < p.count; i++) {
+    const n = V().fromBufferAttribute(p, i).normalize(), e = 0.01;
+    const u = V(n.y, -n.x, 0.3).cross(n).normalize(), v = n.clone().cross(u);
+    const at = d => onGround(n.clone().addScaledVector(d, e).normalize());
+    const normal = at(u).sub(at(u.clone().negate())).cross(at(v).sub(at(v.clone().negate()))).normalize();
+    if (normal.dot(n) < 0) normal.negate();
+    normals.push(normal);
+  }
+  // Lean towards each facet's own direction, which gives rough ground its chipped edges.
+  for (let i = 0; i < p.count; i += 3) {
+    const [a, b, c] = [0, 1, 2].map(k => V().fromBufferAttribute(p, i + k));
+    const facet = b.sub(a).cross(c.sub(a)).normalize();
+    if (facet.dot(normals[i]) < 0) facet.negate();
+    for (let k = 0; k < 3; k++) normals[i + k].lerp(facet, ROUGH_EDGES).normalize();
+  }
+  shape.setAttribute('normal', new THREE.Float32BufferAttribute(normals.flatMap(n => [...n]), 3));
+  return shape;
+}
+
+// A hole: the ground swells to a broken rim, then drops away into the dark.
+// Each row is [distance from the centre, height, brightness, how round].
+const PIT = [[1, 0, 1, 0], [0.9, 0.025, 1.05, 0.5], [0.8, 0.095, 1.25, 1], [0.73, 0.06, 0.8, 1],
+  [0.68, -0.1, 0.42, 1], [0.6, -0.3, 0.2, 1], [0.5, -0.48, 0.07, 1], [0, -0.55, 0.02, 1]];
+// Under a hatch the pit is a clean shaft with straight sides.
+const SHAFT = [[1, 0, 1, 0], [0.88, 0, 1.1, 0], [0.86, -0.03, 0.7, 0], [0.85, -0.32, 0.18, 0], [0.84, -0.64, 0.04, 0], [0, -0.64, 0.02, 0]];
+function holeShape(tile, profile = PIT) {
+  const shape = buildShape(put => {
+    const centre = V(...tile.centre), rim = rimOf(tile, LINE), steps = 6, spokes = [];
+    rim.forEach((a, i) => { for (let s = 0; s < steps; s++) spokes.push(a.clone().lerp(rim[(i + 1) % rim.length], s / steps).normalize().sub(centre)); });
+    const shortest = Math.min(...spokes.map(s => s.length()));
+    const point = (k, row) => {
+      const i = k % spokes.length, [distance, height, , round] = profile[row];
+      const rough = profile === PIT && row > 1 && row < profile.length - 1 ? Math.sin(tile.id * 5.1 + i * 2.4) * 0.5 + Math.sin(tile.id + i * 0.9) * 0.5 : 0;
+      const length = THREE.MathUtils.lerp(spokes[i].length(), shortest, round) * (distance + rough * 0.045);
+      return onGround(centre.clone().addScaledVector(spokes[i].clone().normalize(), length).normalize(), height + rough * 0.02);
+    };
+    for (let row = 0; row < profile.length - 1; row++) for (let i = 0; i < spokes.length; i++) {
+      const [near, far] = [profile[row][2], profile[row + 1][2]].map(b => [b, b, b]);
+      const [a, b, c, d] = [point(i, row), point(i + 1, row), point(i, row + 1), point(i + 1, row + 1)];
+      put([a, b, c], [near, near, far]);
+      put([b, d, c], [near, far, far]);
+    }
+    addLines(tile, put);
+  });
+  shape.computeVertexNormals();
+  return shape;
+}
+
+// The whole asteroid is one rock, hatches included.
+const ROCK = '#a3968a';
+const tileMeshes = tiles.map(tile => {
+  const mesh = new THREE.Mesh(groundShape(tile), new THREE.MeshLambertMaterial({ color: ROCK, vertexColors: true, emissive: '#f1ead9', emissiveIntensity: 0, side: THREE.DoubleSide }));
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.userData.id = tile.id;
+  planet.add(mesh);
+  return mesh;
+});
+const groundShapes = tileMeshes.map(mesh => mesh.geometry);
+const holeShapes = tiles.map(tile => holeShape(tile));
+const shaftShapes = tiles.map(tile => holeShape(tile, SHAFT));
+
+/* ---------- Loose rock ---------- */
+// Loose rock and tiny dimples, the same colour as the ground they sit on.
+const Y = V(0, 1, 0);
+const matte = (color, more = {}) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...more });
+const raised = (shape, y) => shape.translate(0, y, 0);
+const loose = matte(ROCK);
+const growth = {
+  boulder: [new THREE.IcosahedronGeometry(0.04, 0), loose],
+  pebble: [new THREE.IcosahedronGeometry(0.022, 0), loose],
+  dimple: [new THREE.TorusGeometry(0.055, 0.014, 5, 14).rotateX(Math.PI / 2).scale(1, 0.6, 1), loose],
+};
+// Points spread over a tile: `rings` is a list of [distance from the centre, how many].
+function spread(id, rings) {
+  const { centre, corners } = tiles[id], n = corners.length, spots = [];
+  for (const [distance, count] of rings) for (let i = 0; i < count; i++) {
+    const at = (i + 0.5 * (distance * 10 % 2 > 1)) / count * n, k = Math.floor(at) % n;
+    const rim = V(...corners[k]).lerp(V(...corners[(k + 1) % n]), at % 1);
+    spots.push(V(...centre).lerp(rim, distance).normalize());
+  }
+  return spots;
+}
+function growLand() {
+  const planted = Object.fromEntries(Object.keys(growth).map(name => [name, []]));
+  const plant = (id, names, rings, size = 1) => spread(id, rings).forEach((spot, i) => {
+    const vary = Math.sin(id * 12.9 + i * 78.2) * 0.5 + 0.5;
+    const turn = new THREE.Quaternion().setFromAxisAngle(Y, vary * 6.3);
+    const matrix = new THREE.Matrix4().compose(onGround(spot),
+      new THREE.Quaternion().setFromUnitVectors(Y, spot).multiply(turn), V(1, 1, 1).multiplyScalar(size * (0.8 + vary * 0.4)));
+    for (const name of names) planted[name].push([id, matrix]);
+  });
+  tiles.forEach((_, id) => {
+    const kind = kindOf(level, id);
+    if (kind !== 'ground' && kind !== 'rocket') return;
+    plant(id, ['pebble'], [[0.5, 4], [0.83, 7]]);
+    plant(id, ['dimple'], [[0.7, 1 + id % 3]], 0.7 + id % 4 * 0.2);
+    if (id % 3) plant(id, ['boulder'], [[0.78, 1 + id % 2]]);
+  });
+  for (const [name, list] of Object.entries(planted)) {
+    if (!list.length) continue;
+    const mesh = new THREE.InstancedMesh(...growth[name], list.length);
+    list.forEach(([, matrix], i) => mesh.setMatrixAt(i, matrix));
+    mesh.userData.ids = list.map(([id]) => id);
+    mesh.castShadow = name === 'boulder';
+    pieces.add(mesh);
+  }
+}
+
+/* ---------- Level pieces ---------- */
+function panelLines() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#6d6d6d'; g.fillRect(0, 0, 64, 64);
+  g.fillStyle = '#d8d8d8'; g.fillRect(3, 3, 58, 58);
+  const map = new THREE.CanvasTexture(c);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(9, 9);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  return map;
+}
+const panelMap = panelLines();
+const paint = {
+  hull: matte('#f3ead8', { flatShading: false }), trim: matte('#d9573f'),
+};
+let level = LEVELS[0], levelNumber = 0;
+let pieces = new THREE.Group(), hatches = [], rocket = null;
+planet.add(pieces);
+
+function standOn(thing, id, height = 0) {
+  const n = V(...tiles[id].centre);
+  thing.position.copy(onGround(n, height));
+  thing.quaternion.setFromUnitVectors(Y, n);
+}
+function piece(id, ...parts) {
+  const group = new THREE.Group();
+  group.add(...parts);
+  group.traverse(o => { o.castShadow = true; });
+  group.userData.id = id;
+  standOn(group, id);
+  pieces.add(group);
+  return group;
+}
+// One triangular solar panel per side, hinged at the edge and meeting in the middle.
+function makeHatch(id) {
+  const tile = tiles[id], centre = V(...tile.centre), group = new THREE.Group();
+  const rim = rimOf(tile, 0.125).map(p => onGround(p, 0.006)), top = onGround(centre, 0.012);
+  const frameRock = matte(ROCK, { side: THREE.DoubleSide });
+  const panelRock = new THREE.MeshLambertMaterial({ map: panelMap, side: THREE.DoubleSide });
+  const triangle = (w, l) => new THREE.Shape([[-w, 0], [w, 0], [0, l]].map(p => new THREE.Vector2(...p)));
+  const panels = rim.map((a, i) => {
+    const b = rim[(i + 1) % rim.length], middle = a.clone().lerp(b, 0.5);
+    const along = b.clone().sub(a), inward = top.clone().sub(middle), length = inward.length(), half = along.length() / 2;
+    along.normalize();
+    inward.addScaledVector(along, -inward.dot(along)).normalize();
+    const hinge = new THREE.Group(), swing = new THREE.Group();
+    hinge.position.copy(middle);
+    // `along` must sit to the right when looking inward, or the panel would be upside down.
+    const over = V().crossVectors(inward, along);
+    if (over.dot(centre) < 0) { along.negate(); over.negate(); }
+    hinge.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(along, over, inward));
+    const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(triangle(half, length), { depth: 0.02, bevelEnabled: false }).rotateX(Math.PI / 2), frameRock);
+    const cells = new THREE.Mesh(new THREE.ShapeGeometry(triangle(half * 0.86, length * 0.86)).rotateX(Math.PI / 2), panelRock);
+    cells.position.set(0, 0.004, length * 0.05);
+    frame.castShadow = true;
+    swing.add(frame, cells);
+    hinge.add(swing);
+    group.add(hinge);
+    return swing;
+  });
+  group.userData.id = id;
+  pieces.add(group);
+  hatches.push({ id, panels, frameRock, panelRock, shut: null });
+}
+function makeRocket(id) {
+  const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.36, 16), paint.hull);
+  hull.position.y = 0.3;
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.2, 16), paint.trim);
+  nose.position.y = 0.58;
+  const fins = [0, 1, 2].map(i => {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.2, 0.14), paint.trim);
+    const a = i / 3 * Math.PI * 2;
+    fin.position.set(Math.sin(a) * 0.14, 0.12, Math.cos(a) * 0.14);
+    fin.rotation.y = a;
+    return fin;
+  });
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.3, 10), new THREE.MeshBasicMaterial({ color: '#ffb14f' }));
+  flame.rotation.x = Math.PI;
+  flame.position.y = -0.03;
+  rocket = piece(id, hull, nose, ...fins, flame);
+  flame.castShadow = false;
+  flame.visible = false;
+  rocket.userData.flame = flame;
+}
+
+/* ---------- You ---------- */
+const player = new THREE.Group();
+const suit = new THREE.MeshLambertMaterial({ color: '#f6f0e2' });
+const visor = new THREE.MeshLambertMaterial({ color: '#232845' });
+const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.12, 6, 12), suit);
+body.position.y = 0.18;
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 14), suit);
+head.position.y = 0.36;
+const face = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), visor);
+face.position.set(0, 0.365, 0.04);
+const legs = [-0.035, 0.035].map(x => {
+  const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.024, 0.06, 4, 8), suit);
+  leg.position.set(x, 0.055, 0);
+  return leg;
+});
+player.add(body, head, face, ...legs);
+player.traverse(o => { o.castShadow = true; });
+const lantern = new THREE.PointLight('#ffc07a', 0, 2.2, 1.6);
+lantern.position.set(0, 0.4, 0.15);
+player.add(lantern);
+planet.add(player);
+
+let state = 'playing';       // playing, fell or won
+let stateTime = 0;           // seconds since the state changed
+let here = 0;                // the tile you are on, or leaving
+let route = [];              // tiles still to walk
+let step = 0;                // progress to the next tile, 0 to 1
+let aim = 0;                 // the neighbour the up arrow walks to
+let turning = true;          // is the view swinging round to face the aim?
+let waiting = false;
+let spin = 0;
+let yaw = 0, tilt = CAMERA_TILT, resetTilt = false;
+const up = V(0, 1, 0), facing = V(0, 0, 1), ahead = V(0, 0, 1);
+
+const standing = () => (route.length ? route[0] : here);
+const underfoot = () => (route.length && step >= 0.5 ? route[0] : here);
+const screenUp = () => ahead.clone().applyAxisAngle(up, yaw);
+// Angle from the top of the screen round to a tile. Positive is to the left.
+function bearing(id) {
+  const f = screenUp(), d = V(...tiles[id].centre).projectOnPlane(up).normalize();
+  return Math.atan2(V().crossVectors(f, d).dot(up), f.dot(d));
+}
+const nearestToAhead = () => tiles[here].neighbours.reduce((a, b) => (Math.abs(bearing(b)) < Math.abs(bearing(a)) - 1e-6 ? b : a));
+
+function loadLevel(number) {
+  levelNumber = number;
+  level = LEVELS[number];
+  planet.remove(pieces);
+  pieces.traverse(o => o.geometry?.dispose());
+  pieces = new THREE.Group();
+  planet.add(pieces);
+  hatches = [];
+  tiles.forEach((_, id) => {
+    const kind = kindOf(level, id);
+    tileMeshes[id].geometry = (kind === 'hole' ? holeShapes : kind === 'hatch' ? shaftShapes : groundShapes)[id];
+    if (kind === 'hatch') makeHatch(id);
+    if (kind === 'rocket') makeRocket(id);
+  });
+  growLand();
+  state = 'playing'; stateTime = 0;
+  here = level.start; route = []; step = 0;
+  waiting = false;
+  spin = startSpin(level, tiles);
+  up.set(...tiles[here].centre);
+  ahead.set(...tiles[level.look].centre).projectOnPlane(up).normalize();
+  yaw = 0; tilt = CAMERA_TILT;
+  aim = nearestToAhead();
+  turning = true;
+  facing.copy(ahead);
+  player.visible = true;
+  $('title').textContent = `${number + 1}. ${level.name}`;
+  say(level.intro);
+  $('next').hidden = true;
+  $('wait').hidden = $('hint').hidden = false;
+  document.querySelectorAll('[data-level]').forEach(b => b.setAttribute('aria-current', String(Number(b.dataset.level) === number)));
+}
+
+function say(text) { if ($('message').textContent !== text) $('message').textContent = text; }
+const refusal = { hole: 'That’s a hole. It goes a long way down.', hatch: 'It’s night there, so the hatch is hanging open. Sunlight shuts it.' };
+
+function walkTo(id) {
+  const from = standing();
+  if (state !== 'playing' || id === from) return;
+  if (!isSolid(level, tiles, id, spin)) { say(refusal[kindOf(level, id)]); return; }
+  // Longer walks stay on plain ground. Risky tiles have to be stepped on one at a time.
+  const path = tiles[from].neighbours.includes(id) ? [id]
+    : findPath(tiles, from, id, t => kindOf(level, t) === 'ground');
+  if (!path) { say('There’s no safe path there. Walk up to the obstacle first.'); return; }
+  route = route.length && step > 0 ? [route[0], ...path] : path;
+  waiting = false;
+  resetTilt = true;
+}
+
+function arrive() {
+  here = route.shift();
+  if (route.length && !isSolid(level, tiles, route[0], spin)) route = [];
+  if (!route.length) {
+    step = 0;
+    aim = nearestToAhead();
+    turning = true;
+  } else step -= 1;
+}
+
+function walk(seconds) {
+  if (!route.length) return;
+  step += seconds / SECONDS_PER_TILE;
+  const from = V(...tiles[here].centre), to = V(...tiles[route[0]].centre);
+  const axis = V().crossVectors(from, to).normalize();
+  const next = from.clone().applyAxisAngle(axis, from.angleTo(to) * Math.min(step, 1));
+  // Carry the screen direction along with you so the view never twists.
+  ahead.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, next)).projectOnPlane(next).normalize();
+  up.copy(next);
+  facing.projectOnPlane(up);
+  turnTowards(V().crossVectors(axis, up).normalize(), seconds);
+  if (step >= 1) arrive();
+}
+function turnTowards(direction, seconds) {
+  facing.projectOnPlane(up).lerp(direction, 1 - Math.exp(-seconds * 14));
+  if (facing.lengthSq() < 1e-4) facing.copy(direction).applyAxisAngle(up, 0.1);
+  facing.normalize();
+}
+
+function applyRules() {
+  if (state !== 'playing') return;
+  const under = underfoot();
+  if (!isSolid(level, tiles, under, spin)) {
+    state = 'fell'; stateTime = 0; route = []; waiting = false;
+    say('The sun set and the hatch dropped open. So did you.');
+    return;
+  }
+  if (under === level.rocket && !route.length) {
+    state = 'won'; stateTime = 0; waiting = false; player.visible = false;
+    const last = levelNumber === LEVELS.length - 1;
+    say(last ? 'Lift-off! That’s every level so far.' : 'Lift-off!');
+    $('next').textContent = last ? 'Play from the start' : 'Next level';
+    $('next').hidden = false;
+    $('wait').hidden = $('hint').hidden = true;
+  }
+}
+
+function placePlayer(seconds) {
+  if (!route.length && state === 'playing') turnTowards(V(...tiles[aim].centre).projectOnPlane(up).normalize(), seconds);
+  const stride = route.length && !calm.matches ? step * Math.PI * 4 : 0;
+  const sink = state === 'fell' ? Math.min(stateTime / 0.9, 1) * 0.5 : 0;
+  player.position.copy(onGround(up, Math.abs(Math.sin(stride)) * 0.035 - sink));
+  player.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(up, facing), up, facing));
+  legs[0].rotation.x = Math.sin(stride) * 0.6;
+  legs[1].rotation.x = -Math.sin(stride) * 0.6;
+
+  if (state === 'won') {
+    const t = calm.matches ? 0 : stateTime;
+    rocket.position.copy(onGround(up, t * t * 1.6));
+    rocket.userData.flame.visible = t > 0;
+    rocket.userData.flame.scale.y = 1 + Math.sin(t * 40) * 0.2;
+    rocket.visible = t < 5;
+  }
+}
+
+/* ---------- Direction arrows, one on each edge you can cross ---------- */
+const arrowShape = new THREE.BufferGeometry();
+arrowShape.setAttribute('position', new THREE.Float32BufferAttribute([-0.09, 0, -0.05, 0, 0, 0.09, 0.09, 0, -0.05], 3));
+const arrows = Array.from({ length: 6 }, () => {
+  const arrow = new THREE.Mesh(arrowShape, new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide }));
+  planet.add(arrow);
+  return arrow;
+});
+function placeArrows() {
+  arrows.forEach((arrow, i) => {
+    const id = tiles[here].neighbours[i];
+    arrow.visible = id !== undefined && !route.length && state === 'playing';
+    if (!arrow.visible) return;
+    const open = isSolid(level, tiles, id, spin), aimed = id === aim;
+    if (!open && !aimed) { arrow.visible = false; return; }
+    const n = up.clone().lerp(V(...tiles[id].centre), 0.42).normalize();
+    const f = V(...tiles[id].centre).projectOnPlane(n).normalize();
+    arrow.position.copy(onGround(n, 0.035));
+    arrow.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(n, f), n, f));
+    arrow.scale.setScalar(aimed ? 1.5 : 1);
+    arrow.material.color.set(aimed ? '#ffb14f' : '#f6f0e2');
+    arrow.material.opacity = open ? 1 : 0.35;
+    arrow.userData.id = id;
+  });
+}
+
+/* ---------- Camera ---------- */
+function placeCamera(seconds) {
+  const ease = rate => (calm.matches ? 1 : 1 - Math.exp(-seconds * rate));
+  if (turning && !route.length) {
+    const left = bearing(aim);
+    yaw += left * ease(9);
+    if (Math.abs(left) < 0.002) turning = false;
+  }
+  if (resetTilt) {
+    tilt += (CAMERA_TILT - tilt) * ease(4);
+    if (Math.abs(tilt - CAMERA_TILT) < 0.002) resetTilt = false;
+  }
+  const f = screenUp();
+  const from = up.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(f, -Math.sin(tilt));
+  const top = up.clone().multiplyScalar(Math.sin(tilt)).addScaledVector(f, Math.cos(tilt));
+  const target = up.clone().multiplyScalar(0.45);
+  camera.position.copy(from).multiplyScalar(cameraDistance).add(target).applyQuaternion(planet.quaternion);
+  camera.up.copy(top).applyQuaternion(planet.quaternion);
+  camera.lookAt(target.applyQuaternion(planet.quaternion));
+}
+
+let cameraDistance = 8;
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  // In a tall window the words sit under the planet, so fit it into the space above them.
+  const tall = w < h * 1.15;
+  const above = tall ? 70 : 0, below = tall ? document.querySelector('.bottom').offsetHeight : 0;
+  const room = Math.max(h - above - below, h * 0.35);
+  cameraDistance = Math.max(8 * h / room * (tall ? 0.95 : 1), 6.4 * h / w);
+  camera.setViewOffset(w, h, 0, (below - above) / 2, w, h);
+}
+addEventListener('resize', resize);
+new ResizeObserver(resize).observe(document.querySelector('.bottom'));
+resize();
+
+/* ---------- Input ---------- */
+const ray = new THREE.Raycaster();
+function tileAt(event) {
+  ray.setFromCamera(new THREE.Vector2(event.clientX / innerWidth * 2 - 1, 1 - event.clientY / innerHeight * 2), camera);
+  const hit = ray.intersectObjects([...tileMeshes, pieces, ...arrows.filter(a => a.visible)])[0];
+  if (hit?.instanceId !== undefined) return hit.object.userData.ids[hit.instanceId];
+  for (let o = hit?.object; o; o = o.parent) if (o.userData.id !== undefined) return o.userData.id;
+  return null;
+}
+let press = null, hovered = null;
+canvas.addEventListener('pointerdown', e => {
+  if (press || e.button !== 0) return;
+  press = { id: e.pointerId, x: e.clientX, y: e.clientY, dragging: false };
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (!press) { hovered = e.pointerType === 'mouse' ? tileAt(e) : null; return; }
+  if (press.id !== e.pointerId) return;
+  const dx = e.clientX - press.x, dy = e.clientY - press.y;
+  if (!press.dragging && Math.hypot(dx, dy) < 8) return;
+  press.dragging = true;
+  hovered = null;
+  turning = resetTilt = false;
+  yaw -= dx * 0.006;
+  tilt = clamp(tilt - dy * 0.006, 0.05, Math.PI - 0.05);
+  if (!route.length) aim = nearestToAhead();
+  press.x = e.clientX; press.y = e.clientY;
+});
+canvas.addEventListener('pointerup', e => {
+  if (press?.id !== e.pointerId) return;
+  const tapped = press.dragging ? null : tileAt(e);
+  press = null;
+  if (tapped !== null) walkTo(tapped);
+});
+canvas.addEventListener('pointercancel', () => { press = null; });
+canvas.addEventListener('pointerleave', () => { hovered = null; });
+
+// Left and right turn you one edge at a time, up walks forward, down steps back.
+// That reaches every neighbour, whether the tile has five sides or six.
+const keys = { ArrowUp: 'forward', w: 'forward', ArrowDown: 'back', s: 'back', ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right' };
+let walkingForward = false;
+function turn(side) {
+  if (route.length || state !== 'playing') return;
+  const TURN = Math.PI * 2, base = bearing(aim), sign = side === 'left' ? 1 : -1;
+  const gap = id => (((bearing(id) - base) * sign) % TURN + TURN) % TURN;
+  aim = tiles[here].neighbours.filter(id => id !== aim).reduce((a, b) => (gap(b) < gap(a) ? b : a));
+  turning = resetTilt = true;
+}
+const setWaiting = on => { waiting = on && state === 'playing' && !route.length; };
+
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const onControl = e.target.closest?.('button, a');
+  if (e.key === ' ' && (!onControl || onControl.id === 'wait')) { e.preventDefault(); setWaiting(true); return; }
+  if (e.key === 'Enter' && state === 'won' && !onControl) { $('next').click(); return; }
+  if (e.key.toLowerCase() === 'r' && !e.repeat) { loadLevel(levelNumber); return; }
+  const move = keys[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  if (!move) return;
+  e.preventDefault();
+  if (move === 'forward') { walkingForward = true; if (!e.repeat && !route.length) walkTo(aim); }
+  else if (e.repeat) return;
+  else if (move === 'back') { if (!route.length) walkTo(tiles[here].neighbours.reduce((a, b) => (Math.abs(bearing(b)) > Math.abs(bearing(a)) ? b : a))); }
+  else turn(move);
+});
+addEventListener('keyup', e => {
+  if (e.key === ' ') setWaiting(false);
+  if (keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] === 'forward') walkingForward = false;
+});
+addEventListener('blur', () => { walkingForward = false; setWaiting(false); });
+
+$('wait').addEventListener('pointerdown', e => { $('wait').setPointerCapture(e.pointerId); setWaiting(true); });
+for (const stop of ['pointerup', 'pointercancel', 'lostpointercapture']) $('wait').addEventListener(stop, () => setWaiting(false));
+$('wait').addEventListener('contextmenu', e => e.preventDefault());
+$('hint').addEventListener('click', () => say(level.hint));
+$('restart').addEventListener('click', () => loadLevel(levelNumber));
+$('next').addEventListener('click', () => loadLevel((levelNumber + 1) % LEVELS.length));
+document.querySelectorAll('[data-level]').forEach(b => b.addEventListener('click', () => loadLevel(Number(b.dataset.level))));
+
+/* ---------- Showing the time ---------- */
+const show = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
+function showTime() {
+  const place = tiles[underfoot()].centre;
+  const day = isDay(place, spin), angle = solarAngle(place, spin);
+  const left = Math.ceil(secondsToChange(place, spin, DAY_LENGTH));
+  show('phase', day ? 'Day' : 'Night');
+  show('countdown', `${day ? 'Sunset' : 'Sunrise'} in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`);
+  $('dial').setAttribute('cx', 22 + 18 * Math.sin(angle));
+  $('dial').setAttribute('cy', 22 - 18 * Math.cos(angle));
+  $('wait').classList.toggle('on', waiting);
+}
+
+function paintTiles(seconds) {
+  tiles.forEach((tile, id) => {
+    const { material } = tileMeshes[id];
+    material.emissiveIntensity = id === hovered && id !== standing() && state === 'playing' ? 0.2 : 0;
+  });
+  for (const hatch of hatches) {
+    const goal = isDay(tiles[hatch.id].centre, spin) ? 1 : 0;
+    hatch.shut = hatch.shut === null || calm.matches ? goal : hatch.shut + (goal - hatch.shut) * (1 - Math.exp(-seconds * 8));
+    // A hatch rattles for the last few seconds before the sun leaves it.
+    const soon = goal && !calm.matches && secondsToChange(tiles[hatch.id].centre, spin, DAY_LENGTH) < 12;
+    for (const [i, panel] of hatch.panels.entries()) panel.rotation.x = (1 - hatch.shut) * 1.5 + (soon ? 0.05 * (1 + Math.sin(performance.now() / 45 + i * 2)) : 0);
+    // Hanging panels are down in the dark, so the pit still reads as a hole.
+    hatch.frameRock.color.set(ROCK).multiplyScalar(0.12 + 1.08 * hatch.shut);
+    hatch.panelRock.color.set(ROCK).multiplyScalar(0.12 + 1.08 * hatch.shut);
+  }
+  lantern.intensity = 1.6 * (1 - THREE.MathUtils.smoothstep(sunlight(up.toArray(), spin), -0.05, 0.15));
+  canvas.classList.toggle('dragging', !!press?.dragging);
+  canvas.classList.toggle('pointing', hovered !== null && !press);
+}
+
+/* ---------- Every frame ---------- */
+loadLevel(0);
+let last = performance.now();
+renderer.setAnimationLoop(now => {
+  const seconds = clamp((now - last) / 1000, 0, 0.1);   // pauses if the tab is hidden
+  last = now;
+  stateTime += seconds;
+  if (state === 'playing') spin = (spin + seconds * (waiting ? WAIT_SPEED : 1) / DAY_LENGTH * Math.PI * 2) % (Math.PI * 2);
+  if (state === 'fell' && stateTime > 1.6) loadLevel(levelNumber);
+  planet.rotation.y = spin;
+  if (walkingForward && !route.length && isSolid(level, tiles, aim, spin) && kindOf(level, aim) === 'ground') walkTo(aim);
+  walk(seconds);
+  applyRules();
+  placePlayer(seconds);
+  placeCamera(seconds);
+  placeArrows();
+  paintTiles(seconds);
+  showTime();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
