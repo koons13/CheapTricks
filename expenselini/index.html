@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Expenselini</title>
+<meta name="description" content="Turn a bank statement into a categorized CSV for Google Sheets.">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;padding:24px 20px 48px;background:#f5f4f0;color:#111827;font:14px/1.45 Inter,-apple-system,system-ui,sans-serif}
+main{max-width:880px;margin:0 auto}
+button{font:inherit;cursor:pointer}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #cc785c;outline-offset:2px}
+.home{display:inline-flex;align-items:center;min-height:44px;color:#6b7280;text-decoration:none}
+.home:hover{color:#111827}
+h1{margin:8px 0 2px;font-size:26px;line-height:1.2;font-weight:800;letter-spacing:-.04em}
+.sub{margin:0 0 28px;font-size:13px;color:#6b7280}
+.panel{margin-bottom:12px;padding:20px 22px;background:#fff;border:1px solid #ece9e4;border-radius:14px;box-shadow:0 1px 3px #0000000a}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.label{display:block;margin-bottom:6px;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#6b7280}
+.label b{color:#b85f43}
+input,select,textarea{width:100%;padding:9px 13px;border:1px solid #e5e7eb;border-radius:9px;background:#fff;color:#111827;font:inherit;font-size:13px;outline:none}
+select{appearance:none;padding-right:32px;cursor:pointer;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%239ca3af'/%3E%3C/svg%3E") no-repeat right 13px center/8px}
+input:focus,select:focus,textarea:focus{border-color:#cc785c;box-shadow:0 0 0 3px #cc785c30}
+::placeholder{color:#8b909a}
+.note{margin:0 0 12px;font-size:13px;color:#4b5563}
+.drop{display:block;width:100%;margin-bottom:16px;padding:20px 18px;border:1.5px dashed #d1d5db;border-radius:10px;background:#fdfcfb;color:#6b7280;text-align:center}
+.drop:hover,.drop.over{border-color:#cc785c;background:#fff8f5}
+.drop span{display:block}
+.drop .arrow{font-size:24px;line-height:1.3;color:#b6bac1}
+.drop b{color:#b85f43;font-weight:600}
+.drop small{font-size:12px}
+.file{display:flex;align-items:center;gap:14px;margin-bottom:16px;padding:14px 18px;border:1.5px dashed #e5e7eb;border-radius:10px;background:#fafafa}
+.file div{flex:1}
+.file strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.file span{font-size:12px;color:#6b7280}
+.or{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:11px;font-weight:600;letter-spacing:.07em;color:#6b7280}
+.or::before,.or::after{content:"";flex:1;height:1px;background:#f0f0f0}
+textarea{display:block;min-height:140px;resize:vertical;font:12px/1.7 "JetBrains Mono","Fira Code",ui-monospace,monospace}
+.quiet{padding:7px 14px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;color:#4b5563;font-size:13px;font-weight:500}
+.quiet:hover{border-color:#9ca3af}
+#error{margin-bottom:12px;padding:10px 14px;border:1px solid #fecaca;border-radius:10px;background:#fff5f5;color:#b91c1c;overflow-wrap:anywhere}
+.actions{display:flex;gap:10px;margin-bottom:32px}
+#go{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:11px 20px;border:0;border-radius:10px;background:#b85f43;color:#fff;font-weight:600;box-shadow:0 2px 8px #cc785c40}
+#go:hover{background:#a65239}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.stats .panel{margin:0;padding:14px 18px}
+.stats strong{font-size:20px;letter-spacing:-.02em;overflow-wrap:anywhere}
+.out{color:#c81e1e}.in{color:#15803d}
+.results{padding:0;overflow:hidden}
+.results header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid #f3f4f6}
+h2{margin:0;font-size:14px;font-weight:600}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{padding:9px 16px;background:#fafafa;text-align:left;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;color:#6b7280}
+td{padding:9px 16px;border-top:1px solid #f3f4f6;color:#374151;white-space:nowrap}
+td:nth-child(2){min-width:180px;max-width:260px;white-space:normal;overflow-wrap:anywhere}
+tbody tr:hover{background:#fafaf9}
+td.amt{font-family:ui-monospace,monospace;font-weight:600}
+.cat{width:auto;padding:3px 24px 3px 10px;border-radius:99px;background-position:right 9px center;font-size:11px;font-weight:600}
+.sub-in{width:150px;padding:4px 8px;border-color:transparent;background:transparent;font-size:12px}
+.sub-in:hover{border-color:#e5e7eb}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+details{margin-top:10px}
+summary{padding:8px 0;font-size:13px;color:#6b7280;cursor:pointer}
+@media(max-width:640px){
+  .grid{grid-template-columns:repeat(2,1fr)}
+  .stats{grid-template-columns:1fr}
+  .panel{padding:16px}.results{padding:0}
+  .panel input,.grid select{font-size:16px}
+}
+</style>
+</head>
+<body>
+<main>
+  <a class="home" href="../">Conjurer of Cheap Tricks</a>
+  <h1>Expenselini</h1>
+  <p class="sub">Bank statement → categorized CSV for Google Sheets. Your statement never leaves this browser.</p>
+
+  <section class="panel" aria-label="Statement details">
+    <div class="grid">
+      <label><span class="label">Month <b>*</b></span><select id="month"><option value="">Select month</option></select></label>
+      <label><span class="label">Year</span><select id="year"></select></label>
+      <label><span class="label">Person</span><input id="person" placeholder="Your name" autocomplete="off"></label>
+      <label><span class="label">Bank</span><input id="bank" placeholder="Bank name" autocomplete="off"></label>
+    </div>
+  </section>
+
+  <section class="panel" id="statement" aria-label="Statement">
+    <input id="picker" type="file" accept=".csv,.txt,.xls,.xlsx" hidden>
+    <button class="drop" id="drop" type="button">
+      <span class="arrow" aria-hidden="true">↑</span>
+      <span><b>Upload a file</b> or drag &amp; drop</span>
+      <small>CSV, XLS, XLSX or TXT from your bank’s website</small>
+    </button>
+    <div class="file" id="file" hidden>
+      <div><strong id="fileName"></strong><span id="fileNote"></span></div>
+      <button class="quiet" id="remove" type="button">Remove</button>
+    </div>
+    <div class="or" id="or">OR PASTE TEXT</div>
+    <textarea id="text" aria-label="Statement text" placeholder="Paste the rows here, including the column names…"></textarea>
+  </section>
+
+  <div id="error" role="alert" hidden></div>
+
+  <div class="actions">
+    <button id="go" type="button">Process Statement →</button>
+    <button class="quiet" id="clear" type="button">Clear</button>
+  </div>
+
+  <section id="output" hidden>
+    <div class="stats">
+      <div class="panel"><span class="label">Transactions</span><strong id="count"></strong></div>
+      <div class="panel"><span class="label">Money out</span><strong class="out" id="spent"></strong></div>
+      <div class="panel"><span class="label">Money in</span><strong class="in" id="earned"></strong></div>
+    </div>
+    <p class="note" id="skipped" hidden></p>
+    <p class="note" id="guessed" hidden>This statement doesn’t say which amounts are spending, so that’s a guess. If money in and money out look reversed, use Swap in and out.</p>
+    <p class="note">Change any category and it’s remembered in this browser for that shop or person.</p>
+    <div class="panel results">
+      <header><h2>Results</h2><div class="tools">
+        <button class="quiet" id="forget" type="button" hidden>Forget my categories</button>
+        <button class="quiet" id="swap" type="button" hidden>Swap in and out</button>
+        <button class="quiet" id="copy" type="button">Copy CSV</button>
+      </div></header>
+      <div class="scroll"><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Sub-category</th><th>Amount</th><th>Person</th><th>Bank</th></tr></thead><tbody id="body"></tbody></table></div>
+    </div>
+    <details><summary>Raw CSV</summary><textarea id="raw" readonly aria-label="Raw CSV"></textarea></details>
+  </section>
+</main>
+
+<script src="statement.js"></script>
+<script>
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const SAVED = "expenselini-categories";
+
+// category: [background, text, border]
+const GREY = ["#f3f4f6", "#4b5563", "#d1d5db"];
+const COLORS = {
+  "Food & Dining": ["#fff3e8", "#b04f06", "#fdd9b5"],
+  "Travel": ["#e8f0ff", "#2c5fc2", "#b5ccfd"],
+  "Groceries": ["#eafaf0", "#197a40", "#b5edcc"],
+  "Subscriptions": ["#f4eeff", "#7c3acd", "#d6b5fd"],
+  "Online Shopping": ["#ffeef6", "#be1e78", "#fdb5dc"],
+  "Store Shopping": ["#ffeef6", "#be1e78", "#fdb5dc"],
+  "Entertainment": ["#fffbe8", "#8f5906", "#fdedb5"],
+  "Medical": ["#fff0f0", "#c21e1e", "#fdb5b5"],
+  "Investment": ["#e8fafe", "#0e7490", "#b5e8f5"],
+  "Income": ["#eafaf0", "#13733a", "#b5edcc"],
+  "House Recurring": ["#f5f0ff", "#6d28d9", "#d4b5fd"]
+};
+
+const $ = id => document.getElementById(id);
+let loadId = 0;     // ignores a file read that finishes after the file was replaced
+let rows = [];      // the transactions on screen
+let saved = {};     // payee -> [category, sub-category] chosen by the visitor
+try { saved = JSON.parse(localStorage.getItem(SAVED)) || {}; } catch {}
+
+for (const m of MONTHS) $("month").add(new Option(m));
+const thisYear = new Date().getFullYear();
+for (let y = 2020; y <= thisYear + 1; y++) $("year").add(new Option(y, y, y === thisYear, y === thisYear));
+
+function showError(message) {
+  $("error").textContent = message;
+  $("error").hidden = !message;
+}
+
+/* ---- Statement input ---- */
+
+function showFile(name, note) {
+  $("fileName").textContent = name;
+  $("fileNote").textContent = note;
+  $("file").hidden = !name;
+  $("drop").hidden = $("or").hidden = !!name;
+}
+
+// Forgets the file but leaves the text box alone
+function detachFile() {
+  loadId++;
+  $("picker").value = "";
+  showFile("", "");
+}
+
+function loadXLSX() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+    s.integrity = "sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw";
+    s.crossOrigin = "anonymous";
+    s.onload = () => resolve(window.XLSX);
+    s.onerror = () => reject(new Error("the Excel reader didn't load"));
+    document.head.append(s);
+  });
+}
+
+// The first sheet that holds transactions, as CSV
+function workbookToCSV(XLSX, data) {
+  const book = XLSX.read(data, { type: "array", cellNF: true, raw: true });
+  const sheets = book.SheetNames.map(name => {
+    const sheet = book.Sheets[name];
+    for (const ref in sheet) {
+      const cell = sheet[ref];
+      if (ref[0] === "!" || cell.t !== "n" || !cell.z || !XLSX.SSF.is_date(cell.z)) continue;
+      const d = XLSX.SSF.parse_date_code(cell.v);
+      cell.t = "s";
+      cell.v = [d.y, String(d.m).padStart(2, "0"), String(d.d).padStart(2, "0")].join("-");
+    }
+    return XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: "" })
+      .map(row => row.map(v => /[",\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v).join(",")).join("\n");
+  });
+  return sheets.find(csv => findHeader(splitTable(csv, ","))) ?? sheets[0];
+}
+
+async function loadFile(file) {
+  if (!file) return;
+  showError("");
+  const ext = file.name.split(".").pop().toLowerCase();
+  if (ext === "pdf") return showError("PDFs aren’t supported. Most banks also let you download the statement as CSV or Excel.");
+  if (!["csv", "txt", "xls", "xlsx"].includes(ext)) return showError("Please use a CSV, XLS, XLSX or TXT file.");
+  detachFile();
+  const id = loadId;
+  try {
+    const excel = ext.startsWith("xls");
+    const text = excel ? workbookToCSV(await loadXLSX(), new Uint8Array(await file.arrayBuffer())) : await file.text();
+    if (id !== loadId) return;
+    $("text").value = text;
+    showFile(file.name, excel ? "Loaded and converted to CSV" : "Loaded");
+  } catch (err) {
+    if (id === loadId) showError("Couldn’t read that file: " + err.message);
+  }
+}
+
+$("drop").onclick = () => $("picker").click();
+$("picker").onchange = e => loadFile(e.target.files[0]);
+$("remove").onclick = () => { detachFile(); $("text").value = ""; };
+$("text").oninput = () => { if (!$("file").hidden) detachFile(); };
+
+$("statement").ondragover = e => { e.preventDefault(); $("drop").classList.add("over"); };
+$("statement").ondragleave = () => $("drop").classList.remove("over");
+$("statement").ondrop = e => {
+  e.preventDefault();
+  $("drop").classList.remove("over");
+  loadFile(e.dataTransfer.files[0]);
+};
+
+/* ---- Processing ---- */
+
+const monthName = iso => MONTHS[iso.slice(5, 7) - 1] + " " + iso.slice(0, 4);
+
+$("go").onclick = () => {
+  $("output").hidden = true;
+  if (!$("text").value.trim()) return showError("Please paste bank statement data or upload a file.");
+  if (!$("month").value) return showError("Please select a month to process.");
+  showError("");
+  let statement;
+  try { statement = readStatement($("text").value); } catch (err) { return showError(err.message); }
+
+  const month = `${$("year").value}-${String($("month").selectedIndex).padStart(2, "0")}`;
+  rows = statement.transactions.filter(t => t.date.startsWith(month));
+  if (!rows.length) {
+    const dates = statement.transactions.map(t => t.date).sort();
+    if (!dates.length) return showError("Couldn’t find any transactions in that statement.");
+    const from = monthName(dates[0]), to = monthName(dates.at(-1));
+    return showError(`No transactions in ${$("month").value} ${$("year").value}. This statement covers ${from === to ? from : from + " to " + to}.`);
+  }
+  sortIntoCategories();
+  const n = statement.skipped;
+  $("skipped").textContent = `${n} ${n === 1 ? "row" : "rows"} in the statement couldn’t be read and ${n === 1 ? "was" : "were"} left out, so check the totals against your bank’s.`;
+  $("skipped").hidden = !n;
+  $("guessed").hidden = $("swap").hidden = !statement.guessed;
+  showResults();
+  $("output").hidden = false;
+};
+
+$("clear").onclick = () => {
+  detachFile();
+  $("text").value = "";
+  rows = [];
+  $("output").hidden = true;
+  showError("");
+};
+
+function sortIntoCategories() {
+  for (const t of rows) [t.category, t.sub] = categorize(t.description, t.amount, saved);
+}
+
+/* ---- Results ---- */
+
+const rupees = n => "₹" + n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function cell(content) {
+  const td = document.createElement("td");
+  td.append(content);
+  return td;
+}
+
+function categoryPicker(t) {
+  const select = document.createElement("select");
+  select.className = "cat";
+  select.setAttribute("aria-label", "Category for " + t.description);
+  for (const c of CATEGORIES) select.add(new Option(c));
+  select.value = t.category;
+  const [bg, fg, line] = COLORS[t.category] || GREY;
+  Object.assign(select.style, { backgroundColor: bg, color: fg, borderColor: line });
+  select.onchange = () => remember(t, select.value, "");
+  return select;
+}
+
+function subInput(t) {
+  const input = document.createElement("input");
+  input.className = "sub-in";
+  input.setAttribute("aria-label", "Sub-category for " + t.description);
+  input.placeholder = "Add";
+  input.value = t.sub;
+  input.onchange = () => remember(t, t.category, input.value.trim());
+  return input;
+}
+
+// Applies a choice to every transaction with the same shop or person
+function remember(t, category, sub) {
+  const key = payeeKey(t.description);
+  saved[key] = [category, sub];
+  try { localStorage.setItem(SAVED, JSON.stringify(saved)); } catch {}
+  for (const other of rows) if (payeeKey(other.description) === key) [other.category, other.sub] = [category, sub];
+  // Wait for focus to move on before redrawing, then put it back
+  setTimeout(() => {
+    const label = document.activeElement?.getAttribute("aria-label");
+    const index = [...document.querySelectorAll("#body [aria-label]")].indexOf(document.activeElement);
+    showResults();
+    if (label && index >= 0) document.querySelectorAll("#body [aria-label]")[index].focus();
+  });
+}
+
+function showResults() {
+  const person = $("person").value.trim(), bank = $("bank").value.trim();
+  let spent = 0, earned = 0;
+  $("body").replaceChildren(...rows.map(t => {
+    if (t.amount > 0) spent += t.amount; else earned -= t.amount;
+    const amount = cell(t.amount.toFixed(2));
+    amount.className = "amt " + (t.amount < 0 ? "in" : "out");
+    const tr = document.createElement("tr");
+    tr.append(cell(t.date), cell(t.description), cell(categoryPicker(t)), cell(subInput(t)), amount, cell(person), cell(bank));
+    return tr;
+  }));
+  $("count").textContent = rows.length;
+  $("spent").textContent = rupees(spent);
+  $("earned").textContent = rupees(earned);
+  $("raw").value = toCSV(rows.map(t => [t.date, t.description, t.category, t.sub, t.amount, person, bank]));
+  $("forget").hidden = !Object.keys(saved).length;
+}
+
+$("swap").onclick = () => {
+  for (const t of rows) t.amount = -t.amount;
+  sortIntoCategories();
+  showResults();
+};
+
+$("forget").onclick = () => {
+  saved = {};
+  try { localStorage.removeItem(SAVED); } catch {}
+  sortIntoCategories();
+  showResults();
+};
+
+$("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($("raw").value);
+    $("copy").textContent = "✓ Copied";
+  } catch {
+    $("copy").textContent = "Copy failed";
+  }
+  setTimeout(() => $("copy").textContent = "Copy CSV", 2000);
+};
+</script>
+</body>
+</html>
